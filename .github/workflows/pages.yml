@@ -40,6 +40,8 @@ jobs:
           print(scripts[0])
           PY
           python3 -m json.tool manifest.webmanifest >/dev/null
+      - name: Test customer navigation and self-checkout
+        run: node tests/customer-smoke.mjs
       - name: Check external GLB and HDR asset endpoints
         continue-on-error: true
         shell: bash
@@ -90,7 +92,6 @@ jobs:
                   raise SystemExit(f"{path} must contain both a skin and animation clips")
           inspect("/tmp/market-master-walker.glb")
           inspect("/tmp/market-master-hiker.glb")
-          PY
           PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
