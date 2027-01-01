@@ -337,7 +337,7 @@ function startPlacement(type){
  if(type==='register'&&!getTable()){notify('لا توجد طاولة لوضع جهاز الكاشير');return}
  if(placement){cancelPlacement()}
  const visual=makeFurnitureVisual(type,true);scene.add(visual.group);
- placement={type,cost:def.cost,width:visual.width,depth:visual.depth,height:visual.height,group:visual.group,rotation:0,x:0,z:0,valid:false};
+ placement={type,cost:def.cost,width:visual.width,depth:visual.depth,height:visual.height,group:visual.group,rotation:0,x:0,z:0,valid:false,moveFixture:null};
  if(type==='register'){const t=getTable();placement.x=t.x+.25;placement.z=t.z;placement.group.position.set(placement.x,1.2,placement.z)}
  else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const pos=player.position.clone().add(forward.multiplyScalar(2.7));placement.x=clamp(Math.round(pos.x*2)/2,-7.5,7.5);placement.z=clamp(Math.round(pos.z*2)/2,-6.5,6.5);placement.group.position.set(placement.x,0,placement.z)}
  placement.group.rotation.y=placement.rotation;
@@ -346,6 +346,7 @@ function startPlacement(type){
 }
 function cancelPlacement(){
  if(!placement)return;
+ if(placement.moveFixture)placement.moveFixture.group.visible=true;
  scene.remove(placement.group);placement.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()}});
  placement=null;$('#buildControls').style.display='none';$('#buildStatus').style.display='none';grid.visible=false;
 }
@@ -363,7 +364,7 @@ function checkPlacement(){
   const x=placement.x,z=placement.z;
   const swap=Math.abs(Math.sin(placement.rotation))>.5,placeW=swap?placement.depth:placement.width,placeD=swap?placement.width:placement.depth;
   valid=Math.abs(x)+placeW/2<8.25&&Math.abs(z)+placeD/2<7.15;
-  if(fixtures.some(f=>{if(f.type==='register')return false;const d=fixtureSize(f);return Math.abs(x-f.x)<(placeW+d.width)/2+.18&&Math.abs(z-f.z)<(placeD+d.depth)/2+.18}))valid=false;
+  if(fixtures.some(f=>{if(f.type==='register'||f===placement.moveFixture)return false;const d=fixtureSize(f);return Math.abs(x-f.x)<(placeW+d.width)/2+.18&&Math.abs(z-f.z)<(placeD+d.depth)/2+.18}))valid=false;
   placement.group.position.set(x,0,z);
  }
  placement.valid=valid;
@@ -372,8 +373,21 @@ function checkPlacement(){
  $('#confirmPlace').disabled=!valid;
  return valid;
 }
+function startMoveFixture(f){
+ if(!f||!['shelf','cooler'].includes(f.type))return;
+ if(placement)cancelPlacement();
+ const visual=makeFurnitureVisual(f.type,true);scene.add(visual.group);
+ placement={type:f.type,cost:0,width:f.width,depth:f.depth,height:f.height,group:visual.group,rotation:f.rotation||0,x:f.x,z:f.z,valid:false,moveFixture:f};
+ visual.group.position.set(f.x,0,f.z);visual.group.rotation.y=f.rotation||0;f.group.visible=false;
+ $('#buildControls').style.display='flex';$('#buildStatus').style.display='block';grid.visible=true;closePanel();checkPlacement();
+}
 function confirmPlacement(){
  if(!placement||!checkPlacement())return;
+ if(placement.moveFixture){
+  const f=placement.moveFixture;f.x=placement.x;f.z=placement.z;f.rotation=placement.rotation;
+  f.group.position.set(f.x,0,f.z);f.group.rotation.y=f.rotation;f.group.visible=true;
+  cancelPlacement();sync();notify('تم نقل القطعة إلى الموقع الجديد');return;
+ }
  if(state.cash<placement.cost){notify('الرصيد لا يكفي لشراء هذه القطعة');return}
  state.cash-=placement.cost;state.equipmentInvestment=(state.equipmentInvestment||0)+placement.cost;
  const def=BUILD_DEFS[placement.type],real=makeFurnitureVisual(placement.type,false);
@@ -446,7 +460,7 @@ function renderPanel(name){
   html+='<div class="cards">';
   ['shelf','cooler','register'].forEach(type=>{const d=BUILD_DEFS[type];html+='<div class="card"><b>'+d.name+'</b><strong>'+money(d.cost)+'</strong><small>'+d.width+'م × '+d.depth+'م</small><div class="panel-actions"><button class="primary" data-build="'+type+'">شراء ووضع</button></div></div>'});
   html+='</div><h3>الأثاث الموجود</h3>';
-  html+=fixtures.map(f=>'<div class="row"><span>'+(f.type==='table'?'طاولة العمل':f.type==='shelf'?'رف معدني':f.type==='cooler'?'ثلاجة عرض':'جهاز كاشير')+'</span><span class="tag">'+(f.productId?(productById(f.productId)?.name||'منتج'):f.type==='table'?'أساسي':'موضوع')+'</span></div>').join('');
+  html+=fixtures.map(f=>'<div class="row"><span>'+(f.type==='table'?'طاولة العمل':f.type==='shelf'?'رف معدني':f.type==='cooler'?'ثلاجة عرض':'جهاز كاشير')+' <span class="tag">'+(f.productId?(productById(f.productId)?.name||'منتج'):f.type==='table'?'أساسي':'موضوع')+'</span></span>'+(f.type==='shelf'||f.type==='cooler'?'<button data-move="'+f.id+'">نقل</button>':'')+'</div>').join('');
  }else if(name==='suppliers'){
   html='<div class="notice">سعر البيع الافتراضي يعكس سعراً مرجعياً منشوراً لدى متجر أردني وقت إعداد هذه النسخة. تكلفة المورد أدناه تقدير محاكاة للشراء بالجملة وليست عرض سعر موثقاً. يمكنك تغيير سعر البيع من المخزون.</div>';
   products.forEach(p=>{html+='<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>تكلفة المورد التقديرية '+money(p.cost)+' · مرجع السوق '+p.market+' · بالمستودع '+(state.warehouse[p.id]||0)+'</small><small>'+p.source+'</small></div></div><button class="primary" data-order="'+p.id+'">شراء 8 · '+money(p.cost*8)+'</button></div>'});
@@ -476,6 +490,7 @@ function renderPanel(name){
  }
  $('#panelContent').innerHTML=html;
  document.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>startPlacement(b.dataset.build));
+ document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const f=fixtures.find(x=>x.id===Number(b.dataset.move));if(f)startMoveFixture(f)});
  document.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>orderProduct(b.dataset.order));
  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>setPrice(b.dataset.up,.05));
  document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>setPrice(b.dataset.down,-.05));
@@ -541,7 +556,7 @@ function animateHuman(h,amount,time){
  h.leftArm.lower.rotation.x=-.12;h.rightArm.lower.rotation.x=-.12;
 }
 const cameraPivot=new THREE.Vector3();
-function setView(v){view=v;$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v!=='first';}
+function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v!=='first';}
 setView(view);
 function makeShopper(){
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
