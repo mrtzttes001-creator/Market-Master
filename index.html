@@ -304,7 +304,7 @@ function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v4';
 let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},storeOpen:false,history:[]};
-let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0;
+let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
@@ -342,14 +342,14 @@ function startPlacement(type){
  if(type==='register'){const t=getTable();placement.x=t.x+.25;placement.z=t.z;placement.group.position.set(placement.x,1.2,placement.z)}
  else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const pos=player.position.clone().add(forward.multiplyScalar(2.7));placement.x=clamp(Math.round(pos.x*2)/2,-7.5,7.5);placement.z=clamp(Math.round(pos.z*2)/2,-6.5,6.5);placement.group.position.set(placement.x,0,placement.z)}
  placement.group.rotation.y=placement.rotation;
- $('#buildControls').style.display='flex';$('#buildStatus').style.display='block';grid.visible=true;closePanel();
+ document.body.classList.add('placing');$('#buildControls').style.display='flex';$('#buildStatus').style.display='block';grid.visible=true;closePanel();
  checkPlacement();
 }
 function cancelPlacement(){
  if(!placement)return;
  if(placement.moveFixture)placement.moveFixture.group.visible=true;
  scene.remove(placement.group);placement.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()}});
- placement=null;$('#buildControls').style.display='none';$('#buildStatus').style.display='none';grid.visible=false;
+ placement=null;document.body.classList.remove('placing');$('#buildControls').style.display='none';$('#buildStatus').style.display='none';grid.visible=false;
 }
 function fixtureSize(f){
  const swap=Math.abs(Math.sin(f.rotation||0))>.5;
@@ -380,7 +380,7 @@ function startMoveFixture(f){
  const visual=makeFurnitureVisual(f.type,true);scene.add(visual.group);
  placement={type:f.type,cost:0,width:f.width,depth:f.depth,height:f.height,group:visual.group,rotation:f.rotation||0,x:f.x,z:f.z,valid:false,moveFixture:f};
  visual.group.position.set(f.x,0,f.z);visual.group.rotation.y=f.rotation||0;f.group.visible=false;
- $('#buildControls').style.display='flex';$('#buildStatus').style.display='block';grid.visible=true;closePanel();checkPlacement();
+ document.body.classList.add('placing');document.body.classList.add('placing');$('#buildControls').style.display='flex';$('#buildStatus').style.display='block';grid.visible=true;closePanel();checkPlacement();
 }
 function confirmPlacement(){
  if(!placement||!checkPlacement())return;
@@ -549,6 +549,7 @@ function makeHuman(clothing,skinColor,hairColor){
 }
 const avatar=makeHuman('#315f86','#bd896a','#30251e');scene.add(avatar.root);avatar.root.position.set(0,0,4);
 const player=avatar.root;
+if(state.playerPosition){player.position.set(Number(state.playerPosition.x||0),0,Number(state.playerPosition.z||4));yaw=Number(state.playerPosition.yaw||0);pitch=Number(state.playerPosition.pitch||.12);cameraDistance=clamp(Number(state.playerPosition.cameraDistance||5),3.2,7.5);view=state.playerPosition.view==='first'?'first':'third'}
 let animTime=0;
 function animateHuman(h,amount,time){
  const swing=Math.sin(time*10)*amount;
@@ -635,7 +636,7 @@ function updateCustomers(dt){
      if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:7},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
      f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];if(c.basketGoods){c.basketGoods.clear();const sample=makeProduct(p);sample.scale.setScalar(.38);sample.position.y=.03;c.basketGoods.add(sample);c.basketGoods.visible=true}updateShelf(f);
-     c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');
+     c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');sync();
     }else{moveCustomer(c,{x:0,z:7},'leave')}
    }
   }else if(c.state==='queue'){
@@ -742,7 +743,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  }
  if(!cameraDrag||e.pointerId!==cameraPointer)return;
  const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};
- yaw-=dx*.0115;pitch=clamp(pitch-dy*.009,-.32,1.08);
+ yaw-=dx*.0115;pitch=clamp(pitch-dy*.009,-1.0,1.08);
 });
 function releaseCameraPointer(e){
  cameraTouches.delete(e.pointerId);
@@ -777,6 +778,7 @@ function animate(now){
   camera.position.lerp(desired,.19);camera.lookAt(player.position.x,1.05+pitch*1.45,player.position.z);
  }
  updateCustomers(dt);
+ autosaveClock+=dt;if(autosaveClock>=3){autosaveClock=0;save()}
  if(Math.floor(now/220)!==Math.floor((now-dt*1000)/220))updateInteractLabel();
  renderer.render(scene,camera);
 }
@@ -795,7 +797,7 @@ function persistFixtures(){
  state.fixtures=fixtures.filter(f=>f.type!=='table').map(f=>({id:f.id,type:f.type,x:f.x,z:f.z,rotation:f.rotation,productId:f.productId,stock:f.stock||0}));
 }
 const originalSave=save;
-save=function(){persistFixtures();originalSave()};
+save=function(){persistFixtures();state.playerPosition={x:player.position.x,z:player.position.z,yaw,pitch,cameraDistance,view};originalSave()};
 restoreFixtures();
 function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
