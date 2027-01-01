@@ -255,8 +255,10 @@ function makeRoom(){
  box(scene,.12,.18,15.8,frame,-8.82,.06,0);
  box(scene,.12,.18,15.8,frame,8.82,.06,0);
 }
+const exteriorObstacles=[];
 function makeBuilding(x,z,w,d,h,wallColor,accentColor){
- const g=group();const body=mat(wallColor,.93),accent=mat(accentColor,.82),glass=mat('#86a9b2',.2,.22),dark=mat('#40545a',.78);
+ const g=group();
+ exteriorObstacles.push({x,z,width:w,depth:d});const body=mat(wallColor,.93),accent=mat(accentColor,.82),glass=mat('#86a9b2',.2,.22),dark=mat('#40545a',.78);
  box(g,w,h,d,body,0,h/2,0);
  box(g,w+.22,.22,d+.22,accent,0,h+.1,0);
  box(g,w,.32,.12,dark,0,.18,d/2+.04);
@@ -287,6 +289,7 @@ function makeBuilding(x,z,w,d,h,wallColor,accentColor){
 }
 function makeTree(x,z,scale=1){
  const g=group();
+ exteriorObstacles.push({x,z,radius:.62*scale});
  const bark=mat('#72553d',.96),leafA=mat('#547452',.94),leafB=mat('#6d895a',.94),leafC=mat('#83996a',.96);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.25*scale,2.3*scale,10),bark);trunk.position.y=1.15*scale;g.add(trunk);
  for(const a of [-1,1]){
@@ -500,20 +503,10 @@ try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)stat
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0;if(state.prices&&state.prices[p.id]!==undefined)p.price=Number(state.prices[p.id])}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
 function notify(text){const el=$('#toast');el.textContent=text;el.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display='none',2200)}
-function updateMission(){
- const placed=getShelves().length>0,stocked=getShelves().some(f=>f.productId&&f.stock>0),register=!!getRegister();
- let step=0,heading='اشترِ أول رف وضعه في مكان مناسب',hint='ابدأ من البناء والأثاث. الغرفة فارغة باستثناء طاولة العمل.';
- if(placed){step=1;heading='اشترِ منتجات من الموردين';hint='اشترِ كمية أولية من منتج واحد على الأقل.'}
- if(stocked){step=2;heading='ضع جهاز الكاشير على الطاولة';hint='اشترِ جهاز الكاشير وضعه فوق طاولة العمل.'}
- if(register){step=3;heading='جهّز رفاً وافتح المتجر';hint='تأكد من وجود منتجات معروضة ثم افتح المتجر لاستقبال العملاء.'}
- if(state.storeOpen){step=4;heading='استقبل أول عميل وأكمل أول عملية بيع';hint='تابع العملاء عند الكاشير. يمكنك الدفع بنفسك أو توظيف كاشير.'}
- missionStep=step;
- $('#missionText').textContent=heading;$('#missionHint').textContent=hint;
- $('#missionBar').style.width=(step/4*100)+'%';
-}
+function updateMission(){}
 function sync(){
  $('#cash').textContent=money(state.cash);$('#day').textContent=state.day;
- $('#daySales').textContent=money(state.daySales);$('#served').textContent=state.served;
+ $('#daySales').textContent=money(state.daySales);
  $('#storeToggle').textContent=state.storeOpen?'المتجر مفتوح':'المتجر مغلق';
  $('#storeToggle').classList.toggle('primary',!state.storeOpen);
  updateMission();save();
@@ -780,6 +773,10 @@ function isBlocked(x,z,ignore){
   if(f===ignore||f.type==='register')continue;
   const size=fixtureSize(f),dx=Math.abs(x-f.x),dz=Math.abs(z-f.z);
   if(dx<(size.width||1)/2+.28&&dz<(size.depth||1)/2+.28)return true;
+ }
+ for(const obstacle of exteriorObstacles){
+  if(obstacle.radius){if(Math.hypot(x-obstacle.x,z-obstacle.z)<obstacle.radius+.32)return true}
+  else if(Math.abs(x-obstacle.x)<obstacle.width/2+.3&&Math.abs(z-obstacle.z)<obstacle.depth/2+.3)return true;
  }
  return false;
 }
