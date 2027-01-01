@@ -565,6 +565,64 @@ function makeLoadedProduct(p){
  wrapper.add(model);
  return wrapper;
 }
+const WORLD_ASSETS={
+ shelf:{url:'https://mint.gg/examples/library-imports/industrial-metal-shelving-unit.glb'},
+ tree:{url:'https://mint.gg/examples/library-imports/tulip-tree.glb'},
+ car:{url:'https://mint.gg/examples/library-imports/realistic-modern-car.glb'},
+ lamp:{url:'https://mint.gg/examples/library-imports/modern-led-street-light.glb'},
+ storefront:{url:'https://mint.gg/examples/library-imports/downtown-storefront-row.glb'}
+};
+function clearGeneratedGroup(root){
+ const children=[...root.children];
+ children.forEach(child=>{
+  root.remove(child);
+  child.traverse?.(o=>{
+   if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}
+  });
+ });
+}
+function replaceWorldModel(root,source,targetHeight){
+ const fitted=fitExternalModel(source,targetHeight);
+ clearGeneratedGroup(root);root.add(fitted.model);return fitted;
+}
+function loadRealWorldModels(){
+ Object.entries(WORLD_ASSETS).forEach(([id,asset])=>{
+  productLoader.load(asset.url,gltf=>{
+   loadedWorldAssets.set(id,gltf.scene);
+   if(id==='shelf'){
+    fixtures.filter(f=>f.type==='shelf').forEach(f=>{
+     const old=f.group,place=old.position.clone(),rotation=old.rotation.y;
+     const fresh=makeFurnitureVisual('shelf',false);
+     scene.add(fresh.group);fresh.group.position.copy(place);fresh.group.rotation.y=rotation;
+     scene.remove(old);f.group=fresh.group;f.width=fresh.width;f.depth=fresh.depth;f.height=fresh.height;
+     f.priceTag=makePriceTag(f);f.group.add(f.priceTag);f.productModels=[];updateShelf(f);
+    });
+   }
+   if(id==='tree'){
+    treeSlots.forEach(slot=>replaceWorldModel(slot.group,gltf.scene,4.15*slot.scale));
+   }
+   if(id==='lamp'){
+    streetLampSlots.forEach(slot=>replaceWorldModel(slot.modelRoot,gltf.scene,5.25));
+   }
+   if(id==='car'){
+    exteriorCars.forEach(car=>{
+     const fitted=fitExternalModel(gltf.scene,1.48);
+     clearGeneratedGroup(car.group);car.group.add(fitted.model);
+     car.group.rotation.y=car.speed>0?-Math.PI/2:Math.PI/2;
+    });
+   }
+   if(id==='storefront'){
+    buildingSlots.forEach(slot=>{
+     scene.remove(slot.group);
+     const index=exteriorObstacles.indexOf(slot.obstacle);if(index>=0)exteriorObstacles.splice(index,1);
+    });
+    const fitted=fitExternalModel(gltf.scene,7.5),store=group();store.add(fitted.model);
+    store.position.set(0,0,33);store.rotation.y=Math.PI;enableShadows(store);
+    exteriorObstacles.push({x:0,z:33,width:fitted.width,depth:fitted.depth});
+   }
+  },undefined,()=>{});
+ });
+}
 function loadRealProductModels(){
  Object.entries(PRODUCT_ASSETS).forEach(([id,asset])=>{
   productLoader.load(asset.url,gltf=>{
@@ -987,7 +1045,7 @@ function makeHuman(clothing,skinColor,hairColor){
 const streetPedestrians=[];
 function makeStreetPedestrians(){
  const looks=[['#526d7d','#c58b68','#30241f'],['#75604c','#a66e52','#282421'],['#65785c','#d0a17b','#494039'],['#68728a','#b98465','#332a29']];
- const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,25.3]];
+ const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,24.2]];
  spots.forEach(([x,z],i)=>{
   const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);enableShadows(human.root);human.root.position.set(x,0,z);
   streetPedestrians.push({human,baseX:x,baseZ:z,phase:i*1.7,speed:i%2?-.42:.34});
@@ -1019,7 +1077,7 @@ function makeShopper(){
  return {human:h,root:h.root,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null,basketGoods};
 }
 function isBlocked(x,z,ignore){
- if(x<-23||x>23||z<-7.35||z>33)return true;
+ if(x<-23||x>23||z<-7.35||z>55)return true;
  if(z<7.35&&Math.abs(x)>8.35)return true;
  if(z>=7.35&&z<8.55&&Math.abs(x)>2.55)return true;
  for(const f of fixtures){
@@ -1297,7 +1355,7 @@ function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
 }
 cleanupRestore();sync();
-loadRealProductModels();
+loadRealProductModels();loadRealWorldModels();
 requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight)});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
