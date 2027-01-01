@@ -298,7 +298,7 @@ function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v4';
 let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,staff:0,warehouse:{},storeOpen:false,history:[]};
-let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0;
+let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
@@ -373,10 +373,6 @@ function confirmPlacement(){
  if(f.type==='register')f.group.position.set(f.x,getTable().height+.05,f.z);
  if(f.type==='shelf'||f.type==='cooler'){f.slots=[];f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
  cancelPlacement();sync();notify('تم شراء '+def.name+' وتثبيته');
-}
-function makePriceTag(f){
- const holder=group();const plane=new THREE.Mesh(new THREE.PlaneGeometry(.85,.28),new THREE.MeshBasicMaterial({map:canvasSign('غير محدد','PRICE TAG')}));holder.add(plane);
- holder.position.set(0,.15,(f.depth||1)/2+.045);return holder;
 }
 function updatePriceTag(f){
  if(!f.priceTag)return;
@@ -541,7 +537,12 @@ function makeShopper(){
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
  const p=palettes[Math.floor(Math.random()*palettes.length)];
  const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
- return {human:h,root:h.root,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null};
+ const basket=group(h.root);basket.position.set(.37,.73,.06);
+ const basketMat=mat('#526d7d',.58,.22);
+ box(basket,.34,.2,.25,basketMat,0,0,0);
+ for(const x of [-.15,.15])box(basket,.025,.24,.025,mat('#aebbc0',.4,.4),x,.16,0);
+ const basketGoods=group(basket);basketGoods.position.y=.17;basketGoods.visible=false;
+ return {human:h,root:h.root,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null,basketGoods};
 }
 function isBlocked(x,z,ignore){
  if(Math.abs(x)>8.35||Math.abs(z)>7.35)return true;
@@ -607,7 +608,7 @@ function updateCustomers(dt){
     if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
      if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:7},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
-     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];updateShelf(f);
+     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];if(c.basketGoods){c.basketGoods.clear();const sample=makeProduct(p);sample.scale.setScalar(.38);sample.position.y=.03;c.basketGoods.add(sample);c.basketGoods.visible=true}updateShelf(f);
      c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');
     }else{moveCustomer(c,{x:0,z:7},'leave')}
    }
@@ -721,9 +722,9 @@ function animate(now){
  if(view==='first'){
   camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
  }else{
-  const radius=5.0,cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*radius*cp,1.35+sp*radius,player.position.z+Math.cos(yaw)*radius*cp);
-  camera.position.lerp(desired,.19);camera.lookAt(player.position.x,1.05,player.position.z);
+  const radius=cameraDistance,cp=Math.cos(pitch);
+  const desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*radius*cp,3.25-pitch*1.1,player.position.z+Math.cos(yaw)*radius*cp);
+  camera.position.lerp(desired,.19);camera.lookAt(player.position.x,1.05+pitch*1.45,player.position.z);
  }
  updateCustomers(dt);
  if(Math.floor(now/220)!==Math.floor((now-dt*1000)/220))updateInteractLabel();
