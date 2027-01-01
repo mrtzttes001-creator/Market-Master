@@ -575,9 +575,7 @@ const WORLD_ASSETS={
  register:{url:'https://cdn.mint.gg/owned-artifacts/878489d1c2169d2fa4ac794e6005d7ccd695c23445d125c43054c2a29a7d658f'},
  humanMale:{url:'https://mint.gg/free-3d-models/download/realistic-human.glb'},
  humanFemale:{url:'https://mint.gg/free-3d-models/download/realistic-woman.glb'},
- humanAnimated:{url:'https://mint.gg/api/moving-packs/free/realistic-human'},
  storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'},
- humanAnimated:{url:'https://mint.gg/api/moving-packs/free/realistic-human'}
 };
 function clearGeneratedGroup(root,dispose=true){
  const children=[...root.children];
@@ -643,7 +641,8 @@ function loadRealWorldModels(){
    if(id==='register'){
     fixtures.filter(f=>f.type==='register').forEach(f=>replaceWorldModel(f.group,gltf.scene,.42));
    }
-   if((id==='humanMale'||id==='humanFemale')&&!loadedWorldAssets.has('humanAnimated')){
+   if(id==='humanMale'||id==='humanFemale'){
+    if(id==='humanMale')upgradeHumanModel(avatar,gltf.scene,[]);
     const gender=id==='humanFemale'?'female':'male';
     streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,[]));
     customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
