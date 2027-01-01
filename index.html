@@ -64,6 +64,9 @@ canvas{display:block;width:100%;height:100%;outline:0;touch-action:none}
 .notice.good{border-color:#427e6b;color:#c7f0df}.notice.warn{border-color:#997640;color:#f4d79c}
 .toast{position:fixed;z-index:30;left:50%;bottom:100px;transform:translateX(-50%);display:none;max-width:90vw;padding:10px 15px;border-radius:11px;background:#f0c56e;color:#182c3e;font-size:12px;font-weight:900;box-shadow:0 5px 20px #0005;text-align:center}
 #buildStatus{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);display:none;background:#132a40e8;border:1px solid #88a9bc;border-radius:11px;padding:8px 12px;font-size:12px;pointer-events:none}
+body.placing .joystick,body.placing .action-controls{display:none!important}
+body.placing .build-controls{display:flex}
+body.placing .hint{display:none}
 @media(max-width:760px){
  .topbar{left:6px;right:6px;gap:4px;flex-wrap:wrap}.brand{font-size:11px;padding:6px 7px}.brand small{font-size:7px}.stats{order:3;flex-basis:100%;justify-content:flex-start}.stat{font-size:9px;padding:5px 7px}.stat b{font-size:11px}
  .top-actions{margin-inline-start:auto;padding:4px}.top-actions button{font-size:10px;min-height:35px;padding:5px 7px}
@@ -549,7 +552,7 @@ function makeHuman(clothing,skinColor,hairColor){
 }
 const avatar=makeHuman('#315f86','#bd896a','#30251e');scene.add(avatar.root);avatar.root.position.set(0,0,4);
 const player=avatar.root;
-if(state.playerPosition){player.position.set(Number(state.playerPosition.x||0),0,Number(state.playerPosition.z||4));yaw=Number(state.playerPosition.yaw||0);pitch=Number(state.playerPosition.pitch||.12);cameraDistance=clamp(Number(state.playerPosition.cameraDistance||5),3.2,7.5);view=state.playerPosition.view==='first'?'first':'third'}
+if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Number(state.playerPosition.cameraDistance??5),3.2,7.5);view=state.playerPosition.view==='first'?'first':'third'}
 let animTime=0;
 function animateHuman(h,amount,time){
  const swing=Math.sin(time*10)*amount;
