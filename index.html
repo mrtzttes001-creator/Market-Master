@@ -248,8 +248,9 @@ const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog('#c6d3d4',38,110);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,90);
-const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const mobileGPU=matchMedia('(pointer: coarse)').matches||innerWidth<760||(navigator.hardwareConcurrency||8)<=6;
+const renderer=new THREE.WebGLRenderer({antialias:!mobileGPU&&innerWidth>700,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1.12:1.4));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 $('#game').appendChild(renderer.domElement);
 const sky=new Sky();sky.scale.setScalar(450000);scene.add(sky);
 sky.material.uniforms['turbidity'].value=7.5;
@@ -259,7 +260,7 @@ sky.material.uniforms['mieDirectionalG'].value=.82;
 const skySun=new THREE.Vector3();skySun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(78),THREE.MathUtils.degToRad(205));
 sky.material.uniforms['sunPosition'].value.copy(skySun);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
-const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<760?768:1280,innerWidth<760?768:1280);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;const shadowResolution=mobileGPU?512:(innerWidth<760?768:1280);sun.shadow.mapSize.set(shadowResolution,shadowResolution);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
 const rgbeLoader=new RGBELoader();
 rgbeLoader.load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/urban_street_01_1k.hdr',texture=>{
  texture.mapping=THREE.EquirectangularReflectionMapping;
@@ -407,7 +408,7 @@ function makeTree(x,z,scale=1){
  ];
  clusters.forEach(([cx,cy,cz,sx,sy,sz,m])=>{
   const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),m);
-  canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(sx*scale,sy*scale,sz*scale);g.add(canopy);
+  canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(sx*scale,sy*scale,sz*scale);canopy.castShadow=false;canopy.receiveShadow=false;g.add(canopy);
  });
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.52*scale,.62*scale,.2,24),mat('#9d927b'));base.position.y=.1*scale;g.add(base);
  g.position.set(x,0,z);scene.add(g);enableShadows(g);treeSlots.push({group:g,x,z,scale});return g;
@@ -501,7 +502,7 @@ const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const grid=new THREE.GridHelper(18,36,'#e0bd78','#8c9ca4');grid.position.y=-.035;grid.visible=false;scene.add(grid);
 const raycaster=new THREE.Raycaster();
 const pointerNdc=new THREE.Vector2();
-const fixtures=[],shelves=[],customers=[],checkoutQueue=[],salesHistory=[];
+const fixtures=[],shelves=[],customers=[],customerPool=[],checkoutQueue=[],salesHistory=[];
 const PRODUCT_DEFS=[
  {id:'bread',name:'خبز عربي 1 كغم',brand:'مخبز محلي',category:'مخبوزات',unit:'كيس 1 كغم',cost:.32,price:.40,reference:.40,market:'JOD 0.40',source:'Al Qaser Al Sharqi Bakeries عبر Talabat',sourceUrl:'https://www.talabat.com/jordan/grocery/777307/al-qaser-al-sharqi-bakeries-and-sweets-al-seha',color:'#c98744',accent:'#f1d7a4',type:'bread'},
  {id:'milk',name:'حليب Oldenburger كامل الدسم 1 لتر',brand:'OLDENBURGER',category:'ألبان',unit:'عبوة 1 لتر',cost:.68,price:.85,reference:.85,market:'JOD 0.85',source:'Carrefour Jordan عبر Talabat',sourceUrl:'https://www.talabat.com/jordan/grocery/600928/carrefour-al-swaifyeh',color:'#6d9cc3',accent:'#f2f4eb',type:'bottle'},
@@ -597,7 +598,18 @@ function upgradeHumanModel(h,source,clips=[]){
  const fitted=fitExternalModel(source,1.76);
  h.fallbackParts.forEach(part=>{part.visible=false});
  h.assetRoot.add(fitted.model);
- h.importedStatic=true;h.mixer=null;h.walkAction=null;h.idleAction=null;h.currentAction=null;
+ h.importedStatic=true;h.mixer=null;h.walkAction=null;h.idleAction=null;h.currentAction=null;h.boneRig=[];
+ fitted.model.traverse(o=>{
+  if(!o.isBone)return;
+  const name=o.name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  let role='';
+  if(name.includes('leftarm')||name.includes('armleft')||name.includes('leftforearm')||name.includes('leftupperarm'))role='leftArm';
+  else if(name.includes('rightarm')||name.includes('armright')||name.includes('rightforearm')||name.includes('rightupperarm'))role='rightArm';
+  else if(name.includes('leftupleg')||name.includes('leftthigh')||name.includes('leftleg')||name.includes('legleft'))role='leftLeg';
+  else if(name.includes('rightupleg')||name.includes('rightthigh')||name.includes('rightleg')||name.includes('legright'))role='rightLeg';
+  else if(name.includes('spine')||name.includes('hips'))role='torso';
+  if(role)h.boneRig.push({bone:o,role,base:o.rotation.clone()});
+ });
  if(clips&&clips.length){
   h.mixer=new THREE.AnimationMixer(fitted.model);
   const walk=clips.find(c=>/walk|walking|run/i.test(c.name))||clips[0];
@@ -635,12 +647,14 @@ function loadRealWorldModels(){
     const gender=id==='humanFemale'?'female':'male';
     streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,[]));
     customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
+    customerPool.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
    }
    if(id==='humanAnimated'){
     const clips=gltf.animations||[];loadedWorldAnimations.set(id,clips);
     upgradeHumanModel(avatar,gltf.scene,clips);
     streetPedestrians.forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,clips));
     customers.forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
+    customerPool.forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
    }
    if(id==='car'){
     exteriorCars.forEach(car=>{
@@ -1025,7 +1039,7 @@ function openStore(){
  if(state.storeOpen){state.storeOpen=false;sync();notify('تم إغلاق المتجر');return}
  if(!getRegister()){notify('اشترِ جهاز الكاشير وضعه على طاولة العمل أولاً');return}
  if(!getShelves().some(f=>f.productId&&f.stock>0)){notify('ضع منتجات على رف واحد على الأقل قبل الافتتاح');return}
- state.storeOpen=true;spawnClock=2;sync();notify('تم افتتاح المتجر · يمكنك استقبال العملاء');
+ state.storeOpen=true;spawnClock=8.5;sync();notify('تم افتتاح المتجر · وصل أول زبون إلى المدخل');
 }
 function makeHuman(clothing,skinColor,hairColor){
  const root=group();
@@ -1092,7 +1106,7 @@ function makeStreetPedestrians(){
  const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,24.2]];
  spots.forEach(([x,z],i)=>{
   const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);enableShadows(human.root);human.root.position.set(x,0,z);
-  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?-.42:.34});
+  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?.84:.92,direction:i%2?-1:1});
  });
 }
 makeStreetPedestrians();
@@ -1115,7 +1129,12 @@ function driveHuman(h,moving,dt,time){
   if(h.walkAction)h.walkAction.setEffectiveTimeScale(moving?1:0);
   h.mixer.update(dt);
  }else if(h.importedStatic){
-  h.root.position.y=moving?Math.abs(Math.sin(time*9))*.024:0;
+  const swing=Math.sin(time*8)*(moving?.42:.035);
+  (h.boneRig||[]).forEach(({bone,role,base})=>{
+   const amount=role==='leftArm'?swing*.85:role==='rightArm'?-swing*.85:role==='leftLeg'?-swing:role==='rightLeg'?swing:role==='torso'?Math.sin(time*4)*.012:0;
+   bone.rotation.x=base.x+amount;
+  });
+  h.root.position.y=moving?Math.abs(Math.sin(time*16))*.018:0;
  }else animateHuman(h,moving?1:0,time);
 }
 
@@ -1123,10 +1142,18 @@ const cameraPivot=new THREE.Vector3();
 function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور ثالث':'منظور أول';$('#characterBtn').textContent=v==='first'?'إظهار الشخصية':(showCharacter?'إخفاء الشخصية':'إظهار الشخصية');$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v==='third'&&showCharacter;}
 setView(view);
 function makeShopper(){
+ if(customerPool.length){
+  const c=customerPool.pop(),spawnX=(Math.random()*2-1)*1.35,spawnZ=10.9+Math.random()*.45;
+  c.root.position.set(spawnX,0,spawnZ);c.root.rotation.y=Math.PI;c.root.visible=true;scene.add(c.root);
+  c.state='idle';c.timer=0;c.order=[];c.route=[];c.routeIndex=0;c.target=null;c.after=null;c.paid=false;c.refunded=false;
+  c.human.root.position.y=0;c.human.currentAction=null;
+  c.basketGoods.clear();c.basketGoods.visible=false;
+  return c;
+ }
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
  const p=palettes[Math.floor(Math.random()*palettes.length)];
  const gender=Math.random()<.38?'female':'male';
- const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
+ const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()*2-1)*1.35,0,10.9+Math.random()*.45);
  const animatedAsset=loadedWorldAssets.get('humanAnimated');
  const humanAsset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
  if(animatedAsset)upgradeHumanModel(h,animatedAsset,loadedWorldAnimations.get('humanAnimated')||[]);
@@ -1153,28 +1180,60 @@ function isBlocked(x,z,ignore){
  }
  return false;
 }
-const GRID=.5;
-function cellFor(x,z){return {x:clamp(Math.round(x/GRID),-16,16),z:clamp(Math.round(z/GRID),-14,14)}}
+const GRID=.5,GRID_MIN_Z=-14,GRID_MAX_Z=110;
+function cellFor(x,z){return {x:clamp(Math.round(x/GRID),-16,16),z:clamp(Math.round(z/GRID),GRID_MIN_Z,GRID_MAX_Z)}}
+function heapPush(heap,node){
+ let i=heap.length;heap.push(node);
+ while(i>0){const parent=(i-1)>>1;if(heap[parent].f<=node.f)break;heap[i]=heap[parent];i=parent}
+ heap[i]=node;
+}
+function heapPop(heap){
+ const first=heap[0],last=heap.pop();
+ if(heap.length){let i=0;heap[0]=last;while(true){let child=i*2+1;if(child>=heap.length)break;if(child+1<heap.length&&heap[child+1].f<heap[child].f)child++;if(heap[i].f<=heap[child].f)break;const temp=heap[i];heap[i]=heap[child];heap[child]=temp;i=child}}
+ return first;
+}
+function segmentClear(a,b){
+ const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/.22));
+ for(let i=1;i<steps;i++){const t=i/steps;if(isBlocked(THREE.MathUtils.lerp(a.x,b.x,t),THREE.MathUtils.lerp(a.z,b.z,t)))return false}
+ return true;
+}
 function pathfind(start,target){
- const a=cellFor(start.x,start.z),b=cellFor(target.x,target.z);
- const key=(x,z)=>x+','+z,queue=[a],came=new Map([[key(a.x,a.z),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]];
- let found=false,head=0;
- while(head<queue.length&&head<2000){
-  const cur=queue[head++];if(cur.x===b.x&&cur.z===b.z){found=true;break}
-  for(const d of dirs){
-   const x=cur.x+d[0],z=cur.z+d[1],k=key(x,z);
-   if(x<-16||x>16||z<-14||z>14||came.has(k))continue;
-   if(!(x===b.x&&z===b.z)&&isBlocked(x*GRID,z*GRID))continue;
-   came.set(k,key(cur.x,cur.z));queue.push({x,z});
+ const a=cellFor(start.x,start.z),b=cellFor(target.x,target.z),key=(x,z)=>x+','+z;
+ const startKey=key(a.x,a.z),goalKey=key(b.x,b.z),open=[],came=new Map(),gScore=new Map([[startKey,0]]),closed=new Set();
+ const heuristic=(x,z)=>{const dx=Math.abs(x-b.x),dz=Math.abs(z-b.z);return Math.max(dx,dz)+(Math.SQRT2-1)*Math.min(dx,dz)};
+ const dirs=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+ heapPush(open,{x:a.x,z:a.z,g:0,f:heuristic(a.x,a.z)});let found=false,visited=0;
+ while(open.length&&visited<4500){
+  const cur=heapPop(open),curKey=key(cur.x,cur.z);
+  if(closed.has(curKey))continue;
+  if(curKey===goalKey){found=true;break}
+  closed.add(curKey);visited++;
+  for(const [dx,dz,cost] of dirs){
+   const x=cur.x+dx,z=cur.z+dz,k=key(x,z),goal=k===goalKey;
+   if(x<-16||x>16||z<GRID_MIN_Z||z>GRID_MAX_Z||closed.has(k))continue;
+   if(!goal&&isBlocked(x*GRID,z*GRID))continue;
+   if(dx&&dz&&(isBlocked((cur.x+dx)*GRID,cur.z*GRID)||isBlocked(cur.x*GRID,(cur.z+dz)*GRID)))continue;
+   const nextG=cur.g+cost;if(nextG>=(gScore.get(k)??Infinity))continue;
+   gScore.set(k,nextG);came.set(k,curKey);heapPush(open,{x,z,g:nextG,f:nextG+heuristic(x,z)});
   }
  }
- if(!found)return [new THREE.Vector3(target.x,0,target.z)];
- let k=key(b.x,b.z),cells=[];
- while(k){const t=k.split(',').map(Number);cells.push(t);k=came.get(k)}
- cells.reverse();return cells.slice(1).map(c=>new THREE.Vector3(c[0]*GRID,0,c[1]*GRID));
+ if(!found)return [];
+ let k=goalKey,cells=[];
+ while(k!==startKey){const [x,z]=k.split(',').map(Number);cells.push(new THREE.Vector3(x*GRID,0,z*GRID));k=came.get(k);if(k===undefined)return []}
+ cells.reverse();
+ const smooth=[];let anchor=new THREE.Vector3(start.x,0,start.z),index=0;
+ while(index<cells.length){
+  let furthest=index;
+  for(let j=cells.length-1;j>index;j--){if(segmentClear(anchor,cells[j])){furthest=j;break}}
+  smooth.push(cells[furthest]);anchor.copy(cells[furthest]);index=furthest+1;
+ }
+ const exactTarget=new THREE.Vector3(target.x,0,target.z);
+ if(anchor.distanceTo(exactTarget)>.08&&segmentClear(anchor,exactTarget))smooth.push(exactTarget);
+ return smooth;
 }
 function moveCustomer(c,target,after){
- c.route=pathfind(c.root.position,target);c.routeIndex=0;c.after=after;c.state='walking';
+ c.route=pathfind(c.root.position,target);c.routeIndex=0;c.after=after;c.state=c.route.length?'walking':'stuck';
+ if(!c.route.length)c.timer=1.2;
 }
 function shelfApproach(f){
  const v=new THREE.Vector3(Math.sin(f.rotation),0,Math.cos(f.rotation));
@@ -1200,24 +1259,27 @@ function updateCustomers(dt){
    const dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
    if(dist<.12){c.routeIndex++;if(c.routeIndex>=c.route.length)finishCustomerRoute(c)}
    else{
-    const step=Math.min(dist,2.35*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;c.root.rotation.y=Math.atan2(dx,dz);
+    const step=Math.min(dist,3.15*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
+     const heading=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(heading-c.root.rotation.y),Math.cos(heading-c.root.rotation.y));c.root.rotation.y+=turn*Math.min(1,dt*9);
    }
+  }else if(c.state==='stuck'){
+   c.timer-=dt;if(c.timer<=0){moveCustomer(c,{x:0,z:11.35},'leave')}
   }else if(c.state==='shopping'){
    c.timer-=dt;if(c.timer<=0){
     const f=c.target,p=productById(f.productId);
     if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
-     if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:7},'leave');continue}
+     if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:11.35},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
      f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];if(c.basketGoods){c.basketGoods.clear();for(let item=0;item<qty;item++){const sample=makeProduct(p);sample.scale.setScalar(.25);sample.position.set((item%2)*.11-.055,.02,Math.floor(item/2)*.08-.03);c.basketGoods.add(sample)}c.basketGoods.visible=true}updateShelf(f);
      c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');sync();
-    }else{moveCustomer(c,{x:0,z:7},'leave')}
+    }else{moveCustomer(c,{x:0,z:11.35},'leave')}
    }
   }else if(c.state==='queue'){
    const index=checkoutQueue.indexOf(c);const pos=queuePosition(Math.max(0,index));
    c.root.position.x=THREE.MathUtils.lerp(c.root.position.x,pos.x,.11);
    c.root.position.z=THREE.MathUtils.lerp(c.root.position.z,pos.z,.11);
   }else if(c.state==='leaving'){
-   c.timer-=dt;if(c.timer<=0){scene.remove(c.root);customers.splice(i,1)}
+   c.timer-=dt;if(c.timer<=0){scene.remove(c.root);c.root.visible=false;c.basketGoods.clear();c.basketGoods.visible=false;c.order=[];c.route=[];c.target=null;customers.splice(i,1);if(customerPool.length<4)customerPool.push(c)}
   }
   driveHuman(c.human,c.state==='walking',dt,animTime+i);
  }
@@ -1250,7 +1312,7 @@ function processCheckout(automatic,paymentMethod){
  if(!qty){notify('الفاتورة فارغة');return}
  if(automatic||paymentMethod!=='card')state.cash+=total;else state.bank=(state.bank||0)+total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;c.paid=true;
  state.history.unshift({day:state.day,total,qty,payment:automatic?'موظف الكاشير':paymentMethod==='card'?'بطاقة':'نقداً',items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
- c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:7},'leave');
+ c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:11.35},'leave');
  sync();notify((automatic?'أكمل الكاشير عملية البيع · ':'تمت عملية البيع · ')+money(total));
 }
 function nearestFixture(maxDistance){
@@ -1383,10 +1445,11 @@ function animate(now){
  }
  updateCustomers(dt);
  streetPedestrians.forEach((p,i)=>{
-  const travel=Math.sin(animTime*.28*p.speed*3+p.phase)*1.45;
-  p.human.root.position.x=p.baseX+travel;
-  p.human.root.position.z=p.baseZ+Math.sin(animTime*.2+p.phase)*.12;
-  p.human.root.rotation.y=Math.cos(animTime*.28*p.speed*3+p.phase)>=0?Math.PI/2:-Math.PI/2;
+  const phase=animTime*p.speed*p.direction+p.phase,rx=1.25,rz=.38;
+  p.human.root.position.x=p.baseX+Math.cos(phase)*rx;
+  p.human.root.position.z=p.baseZ+Math.sin(phase)*rz;
+  const vx=-Math.sin(phase)*rx*p.speed*p.direction,vz=Math.cos(phase)*rz*p.speed*p.direction;
+  p.human.root.rotation.y=Math.atan2(vx,vz);
   driveHuman(p.human,true,dt,animTime+p.phase);
  });
  exteriorCars.forEach(car=>{
@@ -1421,7 +1484,7 @@ function cleanupRestore(){
 cleanupRestore();sync();
 loadRealProductModels();loadRealWorldModels();
 requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1.12:1.4));renderer.setSize(innerWidth,innerHeight)});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body>
