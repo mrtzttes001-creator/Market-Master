@@ -39,7 +39,7 @@ const THREE = {
 };
 
 const fixtureFns = [
-  "fixtureSize", "isBlocked", "heapPush", "heapPop", "segmentClear",
+  "fixtureSize", "isBlocked", "cellFor", "heapPush", "heapPop", "segmentClear",
   "pathfind", "shelfApproachCandidates", "appendCustomerSegment", "buildCustomerRoute"
 ].map(extractFunction).join("\n");
 
