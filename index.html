@@ -661,6 +661,18 @@ function finishCustomerRoute(c){
  else if(c.after==='queue'){c.state='queue';if(!checkoutQueue.includes(c))checkoutQueue.push(c);sync()}
  else if(c.after==='leave'){c.state='leaving';c.timer=2.5}
 }
+function refundPendingOrders(){
+ for(const c of customers){
+  if(!c.order||!c.order.length||c.paid||c.refunded)continue;
+  for(const line of c.order){
+   if(c.target&&c.target.productId===line.id){c.target.stock+=line.qty;updateShelf(c.target)}
+   else state.warehouse[line.id]=(state.warehouse[line.id]||0)+line.qty;
+  }
+  c.refunded=true;
+ }
+ save();
+}
+window.addEventListener('pagehide',refundPendingOrders);
 function processCheckout(automatic,paymentMethod){
  const c=checkoutQueue.shift();if(!c){notify('لا يوجد عميل ينتظر الدفع');return}
  const total=c.order.reduce((n,l)=>n+l.qty*l.price,0),cost=c.order.reduce((n,l)=>n+l.qty*l.cost,0),qty=c.order.reduce((n,l)=>n+l.qty,0);
