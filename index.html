@@ -18,10 +18,14 @@ button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;bo
 .side{position:fixed;z-index:4;right:10px;top:83px;width:158px;display:grid;gap:7px}.side button{text-align:right;background:#132a40eF;padding:11px 12px;box-shadow:0 5px 16px #12263a30}.side button span{color:var(--gold);display:inline-block;min-width:23px}
 .objective{position:fixed;z-index:4;left:10px;top:83px;width:210px;background:#132a40eF;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 8px 25px #12263a30;font-size:12px}.objective h3{font-size:12px;color:var(--gold);margin:0 0 5px}.progress{height:7px;background:#3b5368;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
 .hint{position:fixed;z-index:3;bottom:14px;left:50%;transform:translateX(-50%);background:#132a40e8;border:1px solid #536e85;border-radius:12px;padding:8px 13px;color:#edf3f8;font-size:12px;white-space:nowrap}
-.touchpad{position:fixed;z-index:6;bottom:max(16px,env(safe-area-inset-bottom));left:14px;display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;direction:ltr;touch-action:none}
-.touchpad button,.actionbtn{background:#142d45dc;border:1px solid #7690a4;border-radius:14px;font-size:18px;box-shadow:0 5px 18px #0a192944;user-select:none;-webkit-user-select:none}
-.touchpad [data-dir="up"]{grid-column:2}.touchpad [data-dir="left"]{grid-column:1;grid-row:2}.touchpad [data-dir="down"]{grid-column:2;grid-row:2}.touchpad [data-dir="right"]{grid-column:3;grid-row:2}
-.actionbtn{position:fixed;z-index:6;bottom:max(27px,calc(env(safe-area-inset-bottom) + 10px));right:18px;width:62px;height:62px;border-radius:50%;display:none;background:#b7832f;color:#14263a;font-weight:900}
+.joystick{position:fixed;z-index:7;left:20px;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:138px;height:138px;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.joy-base{position:absolute;inset:0;border:1px solid #ffffff66;border-radius:50%;background:radial-gradient(circle,#7890a255 0%,#213d58aa 70%,#10283fcf 100%);box-shadow:0 8px 25px #07162666,inset 0 0 18px #d9efff22;backdrop-filter:blur(3px)}
+.joy-knob{position:absolute;left:41px;top:41px;width:56px;height:56px;border:1px solid #ffffff99;border-radius:50%;background:linear-gradient(145deg,#f4d28b,#b77f32);box-shadow:0 5px 16px #07162688;transform:translate(0,0);will-change:transform}
+.action-controls{position:fixed;z-index:7;right:18px;bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));display:none;align-items:flex-end;gap:12px;direction:ltr}
+.actionbtn{width:76px;height:76px;border-radius:50%;border:1px solid #ffe0a0;background:linear-gradient(145deg,#f2c66d,#b77b2c);color:#172b3e;font-size:12px;font-weight:950;box-shadow:0 7px 22px #07162677;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.actionbtn:active{filter:brightness(1.12)}
+.sprint-btn{width:58px;height:58px;background:linear-gradient(145deg,#dce7ee,#8da8bb);border-color:#d7e8f5;font-size:11px}
+.sprint-btn.active{background:linear-gradient(145deg,#83e0bd,#329f7d);border-color:#b8f5dd}
 .panelwrap{position:fixed;z-index:10;inset:0;background:#061321bf;display:none;align-items:center;justify-content:center;padding:12px}
 .panel{width:min(720px,100%);max-height:min(86vh,760px);overflow:auto;background:#142b41;border:1px solid #58718a;border-radius:20px;padding:18px;box-shadow:0 24px 80px #0007;overscroll-behavior:contain;touch-action:pan-y}
 .panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.panel h2{font-size:21px;margin:0}.panel p{line-height:1.7}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.card{background:#203d56;border:1px solid #45627a;border-radius:14px;padding:13px;min-width:0}.card small{color:var(--muted)}.card strong{display:block;font-size:22px;margin-top:5px;font-variant-numeric:tabular-nums}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #304b63}.row:last-child{border:0}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#294b63;color:#d5e5f0;font-size:11px}.panel-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.toast{position:fixed;z-index:20;bottom:94px;left:50%;transform:translateX(-50%);background:var(--gold);color:#152638;font-weight:850;padding:10px 16px;border-radius:12px;display:none;box-shadow:0 5px 20px #0004;max-width:90vw;text-align:center}
@@ -29,7 +33,7 @@ button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;bo
 @media(max-width:760px){
  .topbar{left:7px;right:7px;gap:5px;flex-wrap:wrap}.brand{font-size:12px;padding:6px 9px}.brand small{font-size:8px}.stats{order:3;flex-basis:100%;justify-content:flex-start;overflow:auto}.stat{padding:6px 8px;font-size:10px}.stat b{font-size:12px}.top-actions{margin-inline-start:auto;padding:5px}.top-actions button{font-size:11px;padding:7px 8px}
  .side{top:100px;right:7px;width:124px;gap:5px}.side button{font-size:11px;padding:8px 9px}.objective{top:100px;left:7px;width:145px;padding:9px;font-size:10px}.objective h3{font-size:10px}.objective .tip{display:none}
- .hint{bottom:8px;font-size:10px;padding:7px 9px;max-width:72vw;overflow:hidden;text-overflow:ellipsis}.touchpad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:4px}.actionbtn{display:block}.cards{grid-template-columns:1fr 1fr}
+ .hint{bottom:8px;font-size:10px;padding:7px 9px;max-width:58vw;overflow:hidden;text-overflow:ellipsis}.joystick{display:block;width:126px;height:126px}.joy-knob{left:36px;top:36px;width:54px;height:54px}.action-controls{display:flex}.actionbtn{display:block}.cards{grid-template-columns:1fr 1fr}
  .panel{padding:14px}.panel h2{font-size:18px}
 }
 @media(max-width:380px){.side{width:112px}.side button{font-size:10px;padding:7px}.objective{width:128px}.brand{font-size:11px}.top-actions button{font-size:10px}}
@@ -48,12 +52,15 @@ button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;bo
  <button data-panel="store"><span>▦</span> المتجر</button><button data-panel="inventory"><span>▤</span> المخزون</button><button data-panel="finance"><span>◫</span> المالية</button><button data-panel="staff"><span>♙</span> الموظفون</button>
 </nav>
 <aside class="objective"><h3>مهمة اليوم</h3><b>حقق أول 500$ مبيعات</b><div class="progress"><i id="missionBar"></i></div><div class="muted"><span id="salesProgress">$0</span> / $500</div><p class="tip muted" style="margin:7px 0 0">اقترب من الرف واضغط تفاعل لإعادة تعبئته.</p></aside>
-<div class="hint" id="hint">WASD للحركة · E للتفاعل · V لتغيير المنظور</div>
+<div class="hint" id="hint">اسحب العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا</div>
 <div class="crosshair" id="crosshair"></div>
-<div class="touchpad" id="touchpad">
- <button data-dir="up" aria-label="للأمام">↑</button><button data-dir="left" aria-label="يسار">←</button><button data-dir="down" aria-label="للخلف">↓</button><button data-dir="right" aria-label="يمين">→</button>
+<div class="joystick" id="joystick" aria-label="عصا الحركة الافتراضية">
+ <div class="joy-base"><div class="joy-knob" id="joyKnob"></div></div>
 </div>
-<button class="actionbtn" id="interactBtn">E</button>
+<div class="action-controls">
+ <button class="actionbtn sprint-btn" id="sprintBtn" aria-label="تشغيل الركض">ركض</button>
+ <button class="actionbtn" id="interactBtn" aria-label="تفاعل">تفاعل</button>
+</div>
 <div class="panelwrap" id="panelWrap"><section class="panel"><div class="panelhead"><h2 id="panelTitle">الإدارة</h2><button id="closePanel">إغلاق ✕</button></div><div id="panelContent"></div></section></div>
 <div class="toast" id="toast"></div>
 <script type="module">
@@ -94,7 +101,7 @@ const player=new THREE.Group();player.position.set(0,0,8);scene.add(player);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.7,4,10),mat('#244f78'));torso.position.y=.88;player.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat('#c99370'));head.position.y=1.48;player.add(head);
 const legMat=mat('#263648');for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.48,3,8),legMat);leg.position.set(x,.27,0);player.add(leg)}
-let view='third',yaw=0,pitch=.12,keys={},move={x:0,z:0},cash=10000,day=1,customers=0,revenue=0,stock=60,unitsSold=0,staff=0,unitPrice=18,costPerUnit=10,daySales=0,openPanel='',last=performance.now(),saleTimer=0,saveTimer=0;
+let view='third',yaw=0,pitch=.12,keys={},move={x:0,z:0},sprint=false,cash=10000,day=1,customers=0,revenue=0,stock=60,unitsSold=0,staff=0,unitPrice=18,costPerUnit=10,daySales=0,openPanel='',last=performance.now(),saleTimer=0,saveTimer=0;
 const playerSpeed=4.8;
 function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2000)}
@@ -138,11 +145,28 @@ $('#manageBtn').onclick=()=>open('finance');$('#viewBtn').onclick=()=>setView(vi
 $('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')close()});
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='v')setView(view==='third'?'first':'third');if(k==='e')interact();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()},{passive:false});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function bindDirection(btn,dx,dz){const down=e=>{e.preventDefault();move.x=dx;move.z=dz};const up=e=>{e.preventDefault();if(move.x===dx&&move.z===dz){move.x=0;move.z=0}};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up)}
-document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;bindDirection(b,d==='right'?1:d==='left'?-1:0,d==='down'?1:d==='up'?-1:0)});
-$('#interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-let dragging=false,lastX=0,lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
+const joystick=$('#joystick'),joyKnob=$('#joyKnob');
+let joyPointer=null,dragging=false,lastX=0,lastY=0;
+function resetJoystick(){joyPointer=null;move.x=0;move.z=0;joyKnob.style.transform='translate(0px,0px)'}
+function updateJoystick(e){
+ const rect=joystick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;const max=rect.width*.34,len=Math.hypot(dx,dy);
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+ move.x=dx/max;move.z=dy/max;joyKnob.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();updateJoystick(e)}});
+joystick.addEventListener('pointerup',e=>{if(e.pointerId===joyPointer)resetJoystick()});
+joystick.addEventListener('pointercancel',resetJoystick);
+joystick.addEventListener('lostpointercapture',resetJoystick);
+$('#sprintBtn').addEventListener('click',()=>{sprint=!sprint;$('#sprintBtn').classList.toggle('active',sprint);$('#sprintBtn').textContent=sprint?'إيقاف الركض':'ركض'});
+$('#interactBtn').addEventListener('click',interact);
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(openPanel)return;
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.43)return;
+ dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);
+});
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.35,.55)});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>renderer.domElement.addEventListener(n,()=>dragging=false));
 function blocked(x,z){if(Math.abs(x)>11.6||Math.abs(z)>9.5)return true;return shelves.some(s=>Math.abs(x-s.x)<1.85&&Math.abs(z-s.z)<.85)}
@@ -151,7 +175,7 @@ function animate(now){
  if(!openPanel&&view!=='management'){
   let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
   let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.z;
-  const len=Math.hypot(ix,iz);if(len){ix/=len;iz/=len;const c=Math.cos(yaw),s=Math.sin(yaw);const dx=(ix*c+iz*s)*playerSpeed*dt,dz=(-ix*s+iz*c)*playerSpeed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dx,dz)}
+  const len=Math.hypot(ix,iz);if(len){ix/=len;iz/=len;const c=Math.cos(yaw),s=Math.sin(yaw);const dx=(ix*c+iz*s)*playerSpeed*(sprint?1.55:1)*dt,dz=(-ix*s+iz*c)*playerSpeed*(sprint?1.55:1)*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dx,dz)}
  }
  if(view==='first'){camera.position.set(player.position.x,player.position.y+1.58,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}
  else{const offset=new THREE.Vector3(Math.sin(yaw)*7,3.9,Math.cos(yaw)*7);const desired=new THREE.Vector3(player.position.x+offset.x,offset.y,player.position.z+offset.z);camera.position.lerp(desired,.14);camera.lookAt(player.position.x,1.05,player.position.z)}
