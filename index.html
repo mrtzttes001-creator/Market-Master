@@ -1012,7 +1012,7 @@ function renderPanel(name){
    html+='<h3>طابور الدفع</h3>';
    checkoutQueue.forEach((c,i)=>{const total=c.order.reduce((n,l)=>n+l.qty*l.price,0);html+='<div class="row"><span>عميل '+(i+1)+' · '+c.order.map(l=>productById(l.id).name+' × '+l.qty).join('، ')+'</span><b>'+money(total)+'</b></div>'});
    html+='<div class="field"><label>طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقداً</option><option value="card">بطاقة بنكية</option></select></div><button id="checkoutNow" class="primary">مسح المنتجات وإتمام البيع</button>';
-  }else html+='<div class="notice">لا يوجد عميل جاهز للدفع حالياً. افتح المتجر بعد وضع المنتجات على الرفوف وتركيب جهاز الكاشير.</div>';
+  }else html+='<div class="notice">لا يوجد عميل جاهز للدفع حالياً. ضع منتجات على الرفوف وافتح المتجر؛ الدفع الذاتي يعمل دون شراء جهاز كاشير أو توظيف موظف.</div>';
   html+='<div class="row"><span>جهاز الكاشير</span><b>'+(getRegister()?'مثبّت':'غير موجود')+'</b></div><div class="row"><span>موظف كاشير</span><b>'+state.staff+'</b></div>';
   if(!state.staff)html+='<div class="notice">الدفع الذاتي يعمل تلقائياً؛ توظيف كاشير يسرّع معالجة الطابور.</div><div class="panel-actions"><button id="hireCashier">توظيف كاشير · 40 د.أ</button></div>';
  }else if(name==='finance'){
