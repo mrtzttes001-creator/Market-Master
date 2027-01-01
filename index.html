@@ -584,11 +584,11 @@ const WORLD_ASSETS={
  storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'},
  humanAnimated:{url:'https://mint.gg/api/moving-packs/free/realistic-human'}
 };
-function clearGeneratedGroup(root){
+function clearGeneratedGroup(root,dispose=true){
  const children=[...root.children];
  children.forEach(child=>{
   root.remove(child);
-  child.traverse?.(o=>{
+  if(dispose)child.traverse?.(o=>{
    if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}
   });
  });
@@ -599,7 +599,7 @@ function replaceWorldModel(root,source,targetHeight){
 }
 function upgradeHumanModel(h,source,clips=[]){
  if(!h||!h.assetRoot)return;
- clearGeneratedGroup(h.assetRoot);
+ clearGeneratedGroup(h.assetRoot,false);
  const fitted=fitExternalModel(source,1.76);
  h.fallbackParts.forEach(part=>{part.visible=false});
  h.assetRoot.add(fitted.model);
@@ -614,18 +614,6 @@ function upgradeHumanModel(h,source,clips=[]){
   else if(h.walkAction){h.currentAction=h.walkAction;h.walkAction.play();h.walkAction.setEffectiveTimeScale(0)}
  }
  return fitted;
-}
-function driveHuman(h,moving,dt,time){
- if(h.mixer){
-  const next=moving?(h.walkAction||h.currentAction):(h.idleAction||null);
-  if(next&&next!==h.currentAction){
-   h.currentAction?.fadeOut(.14);next.reset().fadeIn(.14).play();h.currentAction=next;
-  }
-  if(h.walkAction)h.walkAction.setEffectiveTimeScale(moving?1:0);
-  h.mixer.update(dt);
- }else if(h.importedStatic){
-  h.root.position.y=moving?.025+Math.abs(Math.sin(time*9))*.018:0;
- }else animateHuman(h,moving?1:0,time);
 }
 function loadRealWorldModels(){
  Object.entries(WORLD_ASSETS).forEach(([id,asset])=>{
