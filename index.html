@@ -545,10 +545,10 @@ const worldAssetURLs={
 };
 
 const PRODUCT_ASSETS={
- bread:{url:'https://mint.gg/examples/library-imports/bread-roll.glb',height:.15},
- milk:{url:'https://mint.gg/examples/library-imports/milk-carton.glb',height:.29},
- juice:{url:'https://mint.gg/examples/library-imports/juice-box-with-straw.glb',height:.28},
- apple:{url:'https://mint.gg/examples/library-imports/ripe-red-apple.glb',height:.18}
+ bread:{url:'https://mint.gg/free-3d-models/download/bread-roll.glb',height:.15},
+ milk:{url:'https://mint.gg/free-3d-models/download/milk-carton.glb',height:.29},
+ juice:{url:'https://mint.gg/free-3d-models/download/juice-box-with-straw.glb',height:.28},
+ apple:{url:'https://mint.gg/free-3d-models/download/ripe-red-apple.glb',height:.18}
 };
 const productLoader=new GLTFLoader();
 function makeLoadedProduct(p){
@@ -571,11 +571,14 @@ function makeLoadedProduct(p){
  return wrapper;
 }
 const WORLD_ASSETS={
- shelf:{url:'https://mint.gg/examples/library-imports/industrial-metal-shelving-unit.glb'},
- tree:{url:'https://mint.gg/examples/library-imports/tulip-tree.glb'},
- car:{url:'https://mint.gg/examples/library-imports/realistic-modern-car.glb'},
- lamp:{url:'https://mint.gg/examples/library-imports/modern-led-street-light.glb'},
- storefront:{url:'https://mint.gg/examples/library-imports/downtown-storefront-row.glb'}
+ shelf:{url:'https://mint.gg/free-3d-models/download/industrial-metal-shelving-unit.glb'},
+ tree:{url:'https://mint.gg/free-3d-models/download/tulip-tree.glb'},
+ car:{url:'https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922'},
+ lamp:{url:'https://mint.gg/free-3d-models/download/modern-led-street-light.glb'},
+ register:{url:'https://cdn.mint.gg/owned-artifacts/878489d1c2169d2fa4ac794e6005d7ccd695c23445d125c43054c2a29a7d658f'},
+ humanMale:{url:'https://mint.gg/free-3d-models/download/realistic-human.glb'},
+ humanFemale:{url:'https://mint.gg/free-3d-models/download/realistic-woman.glb'},
+ storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'}
 };
 function clearGeneratedGroup(root){
  const children=[...root.children];
@@ -622,7 +625,7 @@ function loadRealWorldModels(){
     exteriorCars.forEach(car=>{
      const fitted=fitExternalModel(gltf.scene,1.48);
      clearGeneratedGroup(car.group);car.group.add(fitted.model);
-     car.group.rotation.y=car.speed>0?-Math.PI/2:Math.PI/2;
+     car.group.rotation.y=car.speed>0?Math.PI/2:-Math.PI/2;
     });
    }
    if(id==='storefront'){
