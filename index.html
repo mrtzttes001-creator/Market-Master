@@ -330,19 +330,36 @@ function makeBuilding(x,z,w,d,h,wallColor,accentColor){
 }
 function makeTree(x,z,scale=1){
  const g=group();
- exteriorObstacles.push({x,z,radius:.62*scale});
- const bark=mat('#72553d',.96),leafA=mat('#547452',.94),leafB=mat('#6d895a',.94),leafC=mat('#83996a',.96);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.25*scale,2.3*scale,10),bark);trunk.position.y=1.15*scale;g.add(trunk);
+ exteriorObstacles.push({x,z,radius:.78*scale});
+ const bark=mat('#70513a',.96),leafA=mat('#426b43',.94),leafB=mat('#557b46',.94),leafC=mat('#759452',.96),leafD=mat('#8ba45f',.96);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.24*scale,2.65*scale,18),bark);
+ trunk.position.y=1.32*scale;g.add(trunk);
  for(const a of [-1,1]){
-  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055*scale,.1*scale,1.05*scale,8),bark);
-  branch.position.set(a*.35*scale,1.85*scale,0);branch.rotation.z=-a*.55;g.add(branch);
+  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.045*scale,.09*scale,1.35*scale,12),bark);
+  branch.position.set(a*.38*scale,2.0*scale,0);branch.rotation.z=-a*.62;g.add(branch);
  }
- const clusters=[
-  [-.58,2.55,0,.92,leafA], [.46,2.7,.06,.98,leafB],
-  [0,3.22,0,1.03,leafA],[-.12,2.3,.54,.72,leafC],[.25,2.4,-.48,.76,leafB]
+ const limbs=[
+  [-.52,2.25,0,.13,.82], [.48,2.22,.08,-.12,.9],
+  [0,2.48,.42,.1,.78], [.02,2.52,-.42,-.08,.84]
  ];
- clusters.forEach(([cx,cy,cz,r,m])=>{const canopy=new THREE.Mesh(new THREE.SphereGeometry(r*scale,16,12),m);canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(1,.86,1.08);g.add(canopy)});
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.48*scale,.55*scale,.24,12),mat('#a99a7c'));base.position.y=.12*scale;g.add(base);
+ limbs.forEach(([lx,ly,lz,rz,len])=>{
+  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.035*scale,.065*scale,len*scale,10),bark);
+  branch.position.set(lx*scale,ly*scale,lz*scale);branch.rotation.z=rz;g.add(branch);
+ });
+ // Dense, varied foliage clusters with smoother silhouettes rather than separate low-poly balls.
+ const clusters=[
+  [-.76,2.72,.08,.72,.78,.74,leafA],[-.28,3.04,.48,.72,.82,.77,leafC],
+  [.45,2.85,.36,.77,.88,.8,leafB],[.78,2.67,-.12,.69,.77,.73,leafA],
+  [-.52,3.55,-.24,.78,.8,.79,leafB],[.12,3.72,.05,.82,.9,.84,leafA],
+  [.62,3.48,-.28,.73,.82,.77,leafD],[-.05,2.9,-.56,.68,.75,.7,leafD],
+  [-.78,3.22,-.42,.61,.7,.65,leafC],[.35,2.62,-.58,.65,.72,.68,leafB],
+  [-.28,3.95,-.32,.58,.65,.62,leafD],[.38,3.94,.38,.58,.65,.62,leafC]
+ ];
+ clusters.forEach(([cx,cy,cz,sx,sy,sz,m])=>{
+  const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),m);
+  canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(sx*scale,sy*scale,sz*scale);g.add(canopy);
+ });
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.52*scale,.62*scale,.2,24),mat('#9d927b'));base.position.y=.1*scale;g.add(base);
  g.position.set(x,0,z);scene.add(g);return g;
 }
 function makeStreetLamp(x,z){
@@ -354,15 +371,52 @@ function makeStreetLamp(x,z){
  g.position.set(x,0,z);scene.add(g);
 }
 function makeCar(x,z,color,speed){
- const g=group(),body=mat(color,.36,.22),glass=mat('#7d9aa2',.18,.25),rubber=mat('#22292b',.9),rim=mat('#b1b7b2',.38,.62);
- box(g,3.35,.55,1.48,body,0,.55,0);
- box(g,1.72,.63,1.28,body,-.18,1.08,0);
- box(g,1.42,.48,1.16,glass,-.18,1.12,0);
- for(const wx of [-1.08,1.08])for(const wz of [-.77,.77]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.18,16),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(wx,.36,wz);g.add(wheel);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.19,12),rim);hub.rotation.x=Math.PI/2;hub.position.set(wx,.36,wz);g.add(hub);
+ const g=group(),bodyMat=mat(color,.32,.24),glass=mat('#6e8d98',.16,.3),rubber=mat('#202729',.9),rim=mat('#b7bcb8',.32,.72),chrome=mat('#c3c7bd',.28,.75),lamp=mat('#fff0cd',.22);
+ // Smooth pressed body shell with a rounded bonnet, cabin and rear deck.
+ const silhouette=new THREE.Shape();
+ silhouette.moveTo(-1.82,.28);silhouette.lineTo(1.78,.28);silhouette.quadraticCurveTo(1.88,.32,1.84,.58);
+ silhouette.lineTo(1.5,.78);silhouette.lineTo(.96,.84);silhouette.lineTo(.55,1.42);
+ silhouette.quadraticCurveTo(.45,1.55,.22,1.56);silhouette.lineTo(-.72,1.56);
+ silhouette.quadraticCurveTo(-.95,1.54,-1.08,1.35);silhouette.lineTo(-1.42,.83);
+ silhouette.lineTo(-1.75,.74);silhouette.quadraticCurveTo(-1.9,.63,-1.82,.28);
+ const shell=new THREE.Mesh(new THREE.ExtrudeGeometry(silhouette,{depth:1.34,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.055,bevelThickness:.07,curveSegments:12}),bodyMat);
+ shell.position.z=-.67;g.add(shell);
+ // Roof panel and clearly separated front/rear glass.
+ const roofShape=new THREE.Shape();
+ roofShape.moveTo(-1.02,1.34);roofShape.lineTo(-.72,1.58);roofShape.lineTo(.19,1.58);
+ roofShape.lineTo(.55,1.36);roofShape.lineTo(-1.02,1.34);
+ const roof=new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape,{depth:1.15,bevelEnabled:true,bevelSegments:3,bevelSize:.035,bevelThickness:.035,curveSegments:10}),bodyMat);
+ roof.position.z=-.575;g.add(roof);
+ // Side windows on both sides, divided into front and rear panes.
+ for(const side of [-1,1]){
+  const paneMat=glass.clone();paneMat.side=THREE.DoubleSide;
+  const frontPane=new THREE.Mesh(new THREE.PlaneGeometry(.72,.47),paneMat);
+  frontPane.position.set(-.22,1.34,side*.682);frontPane.rotation.y=side*Math.PI/2;frontPane.rotation.z=-.22;g.add(frontPane);
+  const rearPane=new THREE.Mesh(new THREE.PlaneGeometry(.62,.45),paneMat);
+  rearPane.position.set(.43,1.34,side*.682);rearPane.rotation.y=side*Math.PI/2;rearPane.rotation.z=.24;g.add(rearPane);
+  // Door handles, mirrors, side trim.
+  box(g,.22,.035,.025,chrome,-.12,.91,side*.69);
+  const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,.13),bodyMat);mirror.position.set(-.82,1.18,side*.72);g.add(mirror);
+  box(g,2.25,.035,.035,chrome,0,.54,side*.69);
  }
- for(const xh of [-1.63,1.63])for(const side of [-.42,.42])box(g,.11,.16,.08,mat(xh>0?'#f5e4bd':'#a8483f',.4),xh,.58,side);
+ // Wheel arches and rubber tyres.
+ for(const wx of [-1.13,1.12])for(const wz of [-.73,.73]){
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(.39,.045,10,28,Math.PI),mat('#303638',.6,.2));
+  arch.position.set(wx,.48,wz);arch.rotation.y=wz>0?Math.PI/2:-Math.PI/2;g.add(arch);
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,28),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(wx,.4,wz);g.add(wheel);
+  const sidewall=new THREE.Mesh(new THREE.TorusGeometry(.235,.045,10,24),rubber);sidewall.rotation.y=Math.PI/2;sidewall.position.set(wx,.4,wz+(wz>0?.105:-.105));g.add(sidewall);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.205,24),rim);hub.rotation.x=Math.PI/2;hub.position.set(wx,.4,wz);g.add(hub);
+  const hubcap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.21,16),chrome);hubcap.rotation.x=Math.PI/2;hubcap.position.set(wx,.4,wz);g.add(hubcap);
+ }
+ // Bumpers, grille, number plate and lights.
+ box(g,.55,.18,.1,chrome,-1.85,.48,0);box(g,.55,.18,.1,chrome,1.85,.48,0);
+ box(g,.42,.2,.035,mat('#30383a',.52),-1.88,.67,0);
+ box(g,.56,.13,.04,chrome,-1.91,.47,0);
+ for(const side of [-.43,.43]){
+  const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.14,.08),lamp);headlamp.position.set(-1.79,.68,side);g.add(headlamp);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.08),mat('#a7443d',.28));tail.position.set(1.82,.62,side);g.add(tail);
+ }
+ box(g,.32,.13,.025,mat('#e9e7db'),-1.91,.43,0);
  g.position.set(x,0,z);scene.add(g);return {group:g,speed};
 }
 function makeExterior(){
@@ -554,7 +608,7 @@ function notify(text){const el=$('#toast');el.textContent=text;el.style.display=
 function updateMission(){}
 function sync(){
  $('#cash').textContent=money(state.cash);$('#day').textContent=state.day;
- $('#daySales').textContent=money(state.daySales);
+ if($('#daySales'))$('#daySales').textContent=money(state.daySales);
  $('#storeToggle').textContent=state.storeOpen?'المتجر مفتوح':'المتجر مغلق';
  $('#storeToggle').classList.toggle('primary',!state.storeOpen);
  updateMission();save();
