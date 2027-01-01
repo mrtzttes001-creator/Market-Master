@@ -250,7 +250,10 @@ const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog('#c6
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,90);
 const mobileGPU=matchMedia('(pointer: coarse)').matches||innerWidth<760||(navigator.hardwareConcurrency||8)<=6;
 const renderer=new THREE.WebGLRenderer({antialias:!mobileGPU&&innerWidth>700,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1.12:1.4));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+const renderScaleCap=Math.min(devicePixelRatio,mobileGPU?1.2:1.4),renderScaleMin=Math.min(renderScaleCap,.84);
+let renderScale=Math.min(renderScaleCap,mobileGPU?1.12:1.4),qualityAverage=1/60,qualityCheck=0,qualityStable=0;
+function applyRenderScale(){renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight) }
+applyRenderScale();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 $('#game').appendChild(renderer.domElement);
 const sky=new Sky();sky.scale.setScalar(450000);scene.add(sky);
 sky.material.uniforms['turbidity'].value=7.5;
@@ -1410,7 +1413,22 @@ function releaseCameraPointer(e){
 }
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>renderer.domElement.addEventListener(n,releaseCameraPointer));
 function animate(now){
- requestAnimationFrame(animate);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;animTime+=dt;
+ requestAnimationFrame(animate);
+ const frameSeconds=Math.max(.001,(now-lastFrame)/1000),dt=Math.min(frameSeconds,.04);lastFrame=now;animTime+=dt;
+ if(mobileGPU){
+  qualityAverage=qualityAverage*.92+Math.min(frameSeconds,.1)*.08;qualityCheck+=frameSeconds;
+  if(qualityCheck>=2.5){
+   if(qualityAverage>.028&&renderScale>renderScaleMin){
+    renderScale=Math.max(renderScaleMin,renderScale-.08);qualityStable=0;applyRenderScale();
+   }else if(qualityAverage<.018){
+    qualityStable+=qualityCheck;
+    if(qualityStable>=8&&renderScale<renderScaleCap){
+     renderScale=Math.min(renderScaleCap,renderScale+.03);qualityStable=0;applyRenderScale();
+    }
+   }else qualityStable=0;
+   qualityCheck=0;
+  }
+ }
  if(!currentPanel&&!placement){
   let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
   let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.z;
@@ -1474,7 +1492,7 @@ function cleanupRestore(){
 cleanupRestore();sync();
 loadRealProductModels();loadRealWorldModels();
 requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGPU?1.12:1.4));renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRenderScale()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body>
