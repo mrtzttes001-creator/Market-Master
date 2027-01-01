@@ -228,28 +228,127 @@ const mats={
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
 function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
 function makeRoom(){
- box(scene,18,.25,16,mats.floor,0,-.17,0);
- box(scene,18,5.4,.22,mats.wall,0,2.55,-8);
- box(scene,.22,5.4,16,mats.wall,-9,2.55,0);
- box(scene,.22,5.4,16,mats.wall,9,2.55,0);
- box(scene,6.2,5.4,.22,mats.wall,-5.9,2.55,8);
- box(scene,6.2,5.4,.22,mats.wall,5.9,2.55,8);
- box(scene,.16,4.2,.16,mats.gold,-2.8,2.1,7.88);
- box(scene,.16,4.2,.16,mats.gold,2.8,2.1,7.88);
+ const tile=mat('#c8c5ba',.92),plaster=mat('#e7e3d8',.94),frame=mat('#9b9b8b',.72),windowGlass=mat('#91b5c0',.2,.18);
+ box(scene,18,.25,16,tile,0,-.17,0);
+ box(scene,18,5.4,.22,plaster,0,2.55,-8);
+ box(scene,.22,5.4,16,plaster,-9,2.55,0);
+ box(scene,.22,5.4,16,plaster,9,2.55,0);
+ // Front facade keeps a central entrance open for walking outside.
+ box(scene,6.2,5.4,.22,plaster,-5.9,2.55,8);
+ box(scene,6.2,5.4,.22,plaster,5.9,2.55,8);
+ box(scene,.16,4.2,.16,frame,-2.8,2.1,7.88);
+ box(scene,.16,4.2,.16,frame,2.8,2.1,7.88);
  box(scene,5.75,.16,.16,mats.gold,0,4.28,7.88);
- for(let x=-6;x<=6;x+=4){box(scene,.12,.08,13,mat('#f0e8d5'),x,5.16,0)}
- const windowMat=mat('#a8c8d4',.25);
- box(scene,.12,2.4,4.1,windowMat,-8.86,2.65,-3.2);
- box(scene,.12,2.4,4.1,windowMat,8.86,2.65,-3.2);
- box(scene,.16,2.55,.13,mats.trim,-8.75,2.65,-3.2);
- box(scene,.16,2.55,.13,mats.trim,8.75,2.65,-3.2);
- // Low-profile ceiling lights
- for(const x of [-5,0,5]){
-  box(scene,2.1,.12,.65,mat('#f2edda',.35),x,5.12,-1);
-  const lamp=new THREE.PointLight('#fff0d4',.55,9);lamp.position.set(x,4.9,-1);scene.add(lamp);
+ for(let x=-6;x<=6;x+=4){
+  box(scene,.12,.08,13,mat('#f0e8d5',.45),x,5.16,0);
+  const lamp=new THREE.PointLight('#fff2d9',.62,10);lamp.position.set(x,4.8,-1);scene.add(lamp);
  }
+ box(scene,.12,2.4,4.1,windowGlass,-8.86,2.65,-3.2);
+ box(scene,.12,2.4,4.1,windowGlass,8.86,2.65,-3.2);
+ for(const x of [-8.74,8.74])for(const z of [-5.3,-1.1]){
+  box(scene,.08,2.55,.1,frame,x,2.65,z);
+ }
+ box(scene,.12,.08,4.2,frame,-8.74,2.65,-3.2);
+ box(scene,.12,.08,4.2,frame,8.74,2.65,-3.2);
+ // Clean plaster trim and skirting.
+ box(scene,17.8,.18,.12,frame,0,.06,-7.82);
+ box(scene,.12,.18,15.8,frame,-8.82,.06,0);
+ box(scene,.12,.18,15.8,frame,8.82,.06,0);
+}
+function makeBuilding(x,z,w,d,h,wallColor,accentColor){
+ const g=group();const body=mat(wallColor,.93),accent=mat(accentColor,.82),glass=mat('#86a9b2',.2,.22),dark=mat('#40545a',.78);
+ box(g,w,h,d,body,0,h/2,0);
+ box(g,w+.22,.22,d+.22,accent,0,h+.1,0);
+ box(g,w,.32,.12,dark,0,.18,d/2+.04);
+ // Ground-floor storefront glazing and upper windows.
+ const bays=Math.max(2,Math.floor(w/2.5));
+ for(let i=0;i<bays;i++){
+  const xx=-w/2+(i+.5)*w/bays;
+  box(g,w/bays-.38,1.65,.08,glass,xx,1.25,d/2+.055);
+  box(g,.07,1.82,.12,accent,xx-w/(bays*2),1.25,d/2+.08);
+  box(g,.07,1.82,.12,accent,xx+w/(bays*2),1.25,d/2+.08);
+  box(g,w/bays-.28,.09,.13,accent,xx,2.18,d/2+.08);
+  if(h>6){
+   box(g,w/bays-.52,1.12,.08,glass,xx,4.15,d/2+.055);
+   box(g,.08,1.2,.13,accent,xx,4.15,d/2+.08);
+   box(g,w/bays-.35,.1,.15,accent,xx,3.55,d/2+.08);
+  }
+ }
+ box(g,Math.min(2.4,w*.6),.78,.35,accent,0,2.65,d/2+.22);
+ box(g,Math.min(2.6,w*.64),.08,.43,dark,0,3.08,d/2+.22);
+ for(let i=0;i<Math.floor(w/2);i++){
+  const planterX=-w/2+1+i*2;
+  if(Math.abs(planterX)<w/2-.4){
+   box(g,.9,.38,.62,mat('#907458'),planterX,.2,d/2+.48);
+   const shrub=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat('#64805b'));shrub.position.set(planterX,.62,d/2+.48);g.add(shrub);
+  }
+ }
+ g.position.set(x,0,z);scene.add(g);return g;
+}
+function makeTree(x,z,scale=1){
+ const g=group();
+ const bark=mat('#72553d',.96),leafA=mat('#547452',.94),leafB=mat('#6d895a',.94),leafC=mat('#83996a',.96);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.25*scale,2.3*scale,10),bark);trunk.position.y=1.15*scale;g.add(trunk);
+ for(const a of [-1,1]){
+  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055*scale,.1*scale,1.05*scale,8),bark);
+  branch.position.set(a*.35*scale,1.85*scale,0);branch.rotation.z=-a*.55;g.add(branch);
+ }
+ const clusters=[
+  [-.58,2.55,0,.92,leafA], [.46,2.7,.06,.98,leafB],
+  [0,3.22,0,1.03,leafA],[-.12,2.3,.54,.72,leafC],[.25,2.4,-.48,.76,leafB]
+ ];
+ clusters.forEach(([cx,cy,cz,r,m])=>{const canopy=new THREE.Mesh(new THREE.SphereGeometry(r*scale,16,12),m);canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(1,.86,1.08);g.add(canopy)});
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.48*scale,.55*scale,.24,12),mat('#a99a7c'));base.position.y=.12*scale;g.add(base);
+ g.position.set(x,0,z);scene.add(g);return g;
+}
+function makeStreetLamp(x,z){
+ const g=group(),poleMat=mat('#4b5556',.38,.65);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,5.3,10),poleMat);pole.position.y=2.65;g.add(pole);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.05,8),poleMat);arm.position.set(.42,5.05,0);arm.rotation.z=Math.PI/2;g.add(arm);
+ box(g,.55,.16,.32,mat('#e4dfc9',.35),.88,4.98,0);
+ const bulb=new THREE.PointLight('#f7e7c6',.45,11);bulb.position.set(.8,4.8,0);g.add(bulb);
+ g.position.set(x,0,z);scene.add(g);
+}
+function makeCar(x,z,color,speed){
+ const g=group(),body=mat(color,.36,.22),glass=mat('#7d9aa2',.18,.25),rubber=mat('#22292b',.9),rim=mat('#b1b7b2',.38,.62);
+ box(g,3.35,.55,1.48,body,0,.55,0);
+ box(g,1.72,.63,1.28,body,-.18,1.08,0);
+ box(g,1.42,.48,1.16,glass,-.18,1.12,0);
+ for(const wx of [-1.08,1.08])for(const wz of [-.77,.77]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.18,16),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(wx,.36,wz);g.add(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.19,12),rim);hub.rotation.x=Math.PI/2;hub.position.set(wx,.36,wz);g.add(hub);
+ }
+ for(const xh of [-1.63,1.63])for(const side of [-.42,.42])box(g,.11,.16,.08,mat(xh>0?'#f5e4bd':'#a8483f',.4),xh,.58,side);
+ g.position.set(x,0,z);scene.add(g);return {group:g,speed};
+}
+function makeExterior(){
+ const grass=mat('#8b9a73',.98),asphalt=mat('#444b4a',.98),sidewalk=mat('#c8c4b8',.95),curb=mat('#a5a69d',.88),line=mat('#ece5d1',.88);
+ box(scene,54,.18,38,grass,0,-.3,20);
+ // Continuous sidewalk in front of the store, then road and far pavement.
+ box(scene,38,.18,3.2,sidewalk,0,-.13,10.05);
+ box(scene,38,.22,11.8,asphalt,0,-.2,17.55);
+ box(scene,38,.18,2.3,sidewalk,0,-.13,24.7);
+ box(scene,38,.2,.16,curb,0,-.07,11.72);
+ box(scene,38,.2,.16,curb,0,-.07,23.55);
+ // Centre lane markings and pedestrian crossing.
+ for(let x=-17;x<=17;x+=5)box(scene,2.4,.025,.12,line,x,-.078,17.45);
+ for(let x=-2.4;x<=2.4;x+=.8)box(scene,.34,.028,4.15,line,x,-.075,12.45);
+ // Neighbourhood buildings across and beside the street.
+ makeBuilding(-14.4,16,7.3,6.5,7.5,'#d5c8b1','#9e8b70');
+ makeBuilding(14.3,16,7.4,6.4,8.4,'#c8d0c5','#869a8a');
+ makeBuilding(0,31,12,5.8,9.2,'#d1c9b7','#9a8d77');
+ // Trees and street furniture.
+ [-10.1,-7.1,7.1,10.1].forEach((x,i)=>makeTree(x,9.9,i%2?1:.88));
+ [-11.2,11.2].forEach(x=>makeTree(x,24.6,1.08));
+ makeStreetLamp(-8.4,14.3);makeStreetLamp(8.4,14.3);
+ makeStreetLamp(-8.4,22.1);makeStreetLamp(8.4,22.1);
+ return [
+  makeCar(-16.5,16.3,'#647a82',2.0),
+  makeCar(13.5,20.6,'#9b6d52',-1.65)
+ ];
 }
 makeRoom();
+const exteriorCars=makeExterior();
 const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const grid=new THREE.GridHelper(18,36,'#e0bd78','#8c9ca4');grid.position.y=-.035;grid.visible=false;scene.add(grid);
 const raycaster=new THREE.Raycaster();
