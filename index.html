@@ -221,6 +221,27 @@ $('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
 const sun=new THREE.DirectionalLight(0xffebd1,2.2);sun.position.set(-6,13,8);scene.add(sun);
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+function texturedSurface(base,grain,count=700,roughness=.92,bump=.028){
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
+ for(let i=0;i<count;i++){
+  const alpha=.025+Math.random()*.095;
+  ctx.fillStyle=grain+(Math.random()<.5?'':'');
+  ctx.globalAlpha=alpha;const w=1+Math.random()*5,h=1+Math.random()*4;
+  ctx.fillRect(Math.random()*256,Math.random()*256,w,h);
+ }
+ ctx.globalAlpha=1;
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);
+ return new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:bump,roughness});
+}
+const surface={
+ tile:texturedSurface('#c8c5ba','#77766d',800,.92,.018),
+ plaster:texturedSurface('#e7e3d8','#a39c8d',600,.96,.012),
+ asphalt:texturedSurface('#444b4a','#171e20',1400,.99,.04),
+ sidewalk:texturedSurface('#c8c4b8','#777c78',1050,.96,.025),
+ grass:texturedSurface('#8b9a73','#3f6242',1400,.99,.04)
+};
 const mats={
  wall:mat('#e4e1d9'),floor:mat('#b9b5aa'),trim:mat('#9ba8ae'),wood:mat('#9a754f'),metal:mat('#667782',.42,.55),
  dark:mat('#263746'),gold:mat('#c79749',.48,.35),glass:mat('#9cc8d4',.24,.1)
@@ -228,7 +249,7 @@ const mats={
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
 function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
 function makeRoom(){
- const tile=mat('#c8c5ba',.92),plaster=mat('#e7e3d8',.94),frame=mat('#9b9b8b',.72),windowGlass=mat('#91b5c0',.2,.18);
+ const tile=surface.tile,plaster=surface.plaster,frame=mat('#9b9b8b',.72),windowGlass=mat('#91b5c0',.2,.18);
  box(scene,18,.25,16,tile,0,-.17,0);
  box(scene,18,5.4,.22,plaster,0,2.55,-8);
  box(scene,.22,5.4,16,plaster,-9,2.55,0);
@@ -325,7 +346,7 @@ function makeCar(x,z,color,speed){
  g.position.set(x,0,z);scene.add(g);return {group:g,speed};
 }
 function makeExterior(){
- const grass=mat('#8b9a73',.98),asphalt=mat('#444b4a',.98),sidewalk=mat('#c8c4b8',.95),curb=mat('#a5a69d',.88),line=mat('#ece5d1',.88);
+ const grass=surface.grass,asphalt=surface.asphalt,sidewalk=surface.sidewalk,curb=mat('#a5a69d',.88),line=mat('#ece5d1',.88);
  box(scene,54,.18,38,grass,0,-.3,20);
  // Continuous sidewalk in front of the store, then road and far pavement.
  box(scene,38,.18,3.2,sidewalk,0,-.13,10.05);
