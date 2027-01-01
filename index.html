@@ -1146,7 +1146,7 @@ function makeShopper(){
   const c=customerPool.pop(),spawnX=(Math.random()*2-1)*1.35,spawnZ=10.9+Math.random()*.45;
   c.root.position.set(spawnX,0,spawnZ);c.root.rotation.y=Math.PI;c.root.visible=true;scene.add(c.root);
   c.state='idle';c.timer=0;c.order=[];c.route=[];c.routeIndex=0;c.target=null;c.after=null;c.paid=false;c.refunded=false;
-  c.human.root.position.y=0;c.human.currentAction=null;
+  c.human.root.position.y=0;c.human.mixer?.stopAllAction();c.human.currentAction=null;
   c.basketGoods.clear();c.basketGoods.visible=false;
   return c;
  }
@@ -1232,8 +1232,8 @@ function pathfind(start,target){
  return smooth;
 }
 function moveCustomer(c,target,after){
- c.route=pathfind(c.root.position,target);c.routeIndex=0;c.after=after;c.state=c.route.length?'walking':'stuck';
- if(!c.route.length)c.timer=1.2;
+ c.route=pathfind(c.root.position,target);c.routeIndex=0;c.after=after;c.state=c.route.length?'walking':(after==='leave'?'leaving':'stuck');
+ if(!c.route.length)c.timer=after==='leave'?.8:1.2;
 }
 function shelfApproach(f){
  const v=new THREE.Vector3(Math.sin(f.rotation),0,Math.cos(f.rotation));
