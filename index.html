@@ -815,7 +815,7 @@ function getTable(){return fixtures.find(f=>f.type==='table')}
 function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v5';
-let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},prices:{},storeOpen:false,history:[]};
+let state={cash:450,bank:0,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},prices:{},storeOpen:false,history:[]};
 let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,showCharacter=state.showCharacter!==false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0;if(state.prices&&state.prices[p.id]!==undefined)p.price=Number(state.prices[p.id])}
@@ -984,7 +984,7 @@ function renderPanel(name){
   if(!state.staff)html+='<div class="panel-actions"><button id="hireCashier">توظيف كاشير · 40 د.أ</button></div>';
  }else if(name==='finance'){
   const gross=state.revenue-state.soldCost,net=gross-state.expenses;
-  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(state.cash)+'</strong></div><div class="card"><small>الإيرادات</small><strong>'+money(state.revenue)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(state.soldCost)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>المصروفات</small><strong>'+money(state.expenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong>'+money(net)+'</strong></div></div>';
+  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(state.cash)+'</strong></div><div class="card"><small>رصيد البنك</small><strong>'+money(state.bank||0)+'</strong></div><div class="card"><small>الإيرادات</small><strong>'+money(state.revenue)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(state.soldCost)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>المصروفات</small><strong>'+money(state.expenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong>'+money(net)+'</strong></div></div>';
   html+='<div class="row"><span>هامش الربح الإجمالي</span><b>'+(state.revenue?((gross/state.revenue)*100).toFixed(1):'0.0')+'%</b></div><div class="row"><span>الوحدات المباعة إجمالاً</span><b>'+state.unitsSold+'</b></div><div class="row"><span>استثمارات الأثاث والأجهزة</span><b>'+money(state.equipmentInvestment||0)+'</b></div><h3>آخر الفواتير</h3>';
   html+=state.history.length?state.history.slice(0,10).map(x=>'<div class="row"><span>اليوم '+x.day+' · '+x.qty+' وحدات</span><b>'+money(x.total)+'</b></div>').join(''):'<p class="muted">لا توجد فواتير بعد.</p>';
   html+='<div class="panel-actions"><button id="nextDay">إنهاء اليوم وبدء يوم جديد</button></div>';
@@ -1248,7 +1248,7 @@ function processCheckout(automatic,paymentMethod){
  const c=checkoutQueue.shift();if(!c){notify('لا يوجد عميل ينتظر الدفع');return}
  const total=c.order.reduce((n,l)=>n+l.qty*l.price,0),cost=c.order.reduce((n,l)=>n+l.qty*l.cost,0),qty=c.order.reduce((n,l)=>n+l.qty,0);
  if(!qty){notify('الفاتورة فارغة');return}
- state.cash+=total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;c.paid=true;
+ if(automatic||paymentMethod!=='card')state.cash+=total;else state.bank=(state.bank||0)+total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;c.paid=true;
  state.history.unshift({day:state.day,total,qty,payment:automatic?'موظف الكاشير':paymentMethod==='card'?'بطاقة':'نقداً',items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
  c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:7},'leave');
  sync();notify((automatic?'أكمل الكاشير عملية البيع · ':'تمت عملية البيع · ')+money(total));
