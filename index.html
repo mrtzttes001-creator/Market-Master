@@ -236,6 +236,8 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
 <div class="toast" id="toast"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js';
 
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -246,6 +248,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWi
 $('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
 const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<760?768:1280,innerWidth<760?768:1280);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
+const rgbeLoader=new RGBELoader();
+rgbeLoader.load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/urban_street_01_1k.hdr',texture=>{
+ texture.mapping=THREE.EquirectangularReflectionMapping;
+ scene.environment=texture;
+ scene.environmentIntensity=.36;
+},undefined,()=>{});
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function texturedSurface(base,grain,count=700,roughness=.92,bump=.028){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
@@ -511,7 +519,51 @@ function labelTexture(product,kind){
 }
 const productTextures=new Map();
 function productMaterial(p){if(!productTextures.has(p.id))productTextures.set(p.id,new THREE.MeshStandardMaterial({map:labelTexture(p),roughness:.55}));return productTextures.get(p.id)}
+const loadedProductAssets=new Map();
+const PRODUCT_ASSETS={
+ apple:{url:'https://mint.gg/examples/library-imports/ripe-red-apple.glb',height:.18},
+ milk:{url:'https://mint.gg/examples/library-imports/milk-carton.glb',height:.29}
+};
+const productLoader=new GLTFLoader();
+function makeLoadedProduct(p){
+ const source=loadedProductAssets.get(p.id);if(!source)return null;
+ const wrapper=group(),model=source.clone(true);
+ model.traverse(o=>{
+  if(o.isMesh){
+   o.geometry=o.geometry.clone();
+   if(Array.isArray(o.material))o.material=o.material.map(m=>m.clone());
+   else o.material=o.material.clone();
+   o.castShadow=true;o.receiveShadow=true;
+  }
+ });
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ const factor=(PRODUCT_ASSETS[p.id]?.height||.25)/Math.max(.001,size.y);
+ model.scale.setScalar(factor);
+ const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
+ model.position.set(-center.x,-fitted.min.y,-center.z);
+ wrapper.add(model);
+ return wrapper;
+}
+function loadRealProductModels(){
+ Object.entries(PRODUCT_ASSETS).forEach(([id,asset])=>{
+  productLoader.load(asset.url,gltf=>{
+   loadedProductAssets.set(id,gltf.scene);
+   shelves.filter(f=>f.productId===id&&f.stock>0).forEach(updateShelf);
+   customers.forEach(c=>{
+    if(!c.order?.some(line=>line.id===id)||!c.basketGoods)return;
+    c.basketGoods.clear();
+    c.order.filter(line=>line.id===id).forEach(line=>{
+     for(let i=0;i<line.qty;i++){
+      const sample=makeProduct(productById(id));sample.scale.multiplyScalar(.62);
+      sample.position.set((i%2)*.12-.06,.02,Math.floor(i/2)*.09-.04);c.basketGoods.add(sample);
+     }
+    });
+   });
+  },undefined,()=>{});
+ });
+}
 function makeProduct(p){
+ const loaded=makeLoadedProduct(p);if(loaded)return loaded;
  const g=group();
  const packageMat=productMaterial(p);
  const cap=mat('#e9e5d8',.35),dark=mat('#344757');
@@ -1210,6 +1262,7 @@ function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
 }
 cleanupRestore();sync();
+loadRealProductModels();
 requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight)});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
