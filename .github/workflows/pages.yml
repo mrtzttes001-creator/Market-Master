@@ -49,7 +49,7 @@ jobs:
           import re
           html = Path("index.html").read_text(encoding="utf-8")
           urls = set(re.findall(r"""url:'(https?://[^']+)'""", html))
-          marker = "rgbeLoader.load('",          if marker in html:,              urls.add(html.split(marker, 1)[1].split("'", 1)[0])
+          urls.update([html.split("rgbeLoader.load('", 1)[1].split("'", 1)[0]] if "rgbeLoader.load('" in html else [])
           urls = sorted(url for url in urls if any(token in url for token in (".glb", "/owned-artifacts/", "/moving-packs/", ".hdr")))
           for url in urls:
               print(url)
