@@ -176,6 +176,11 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
  .game-menu{top:51px;right:7px;width:min(270px,calc(100vw - 14px))}
 }
 
+
+.menu-settings{display:flex;gap:6px;border-top:1px solid #c9d1c5;margin-top:9px;padding-top:9px}
+.menu-settings button{flex:1;min-height:36px;background:#e6e9df;color:#4b5e51;border:1px solid #c7d0c2;font-size:10px;padding:5px 6px}
+@media(max-width:760px){.menu-settings button{font-size:9px;min-height:34px}}
+
 </style>
 </head>
 <body>
@@ -192,15 +197,16 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
 <div class="game-menu" id="gameMenu">
  <div class="menu-head"><b>إدارة اللعبة</b><button id="closeMenu">إغلاق</button></div>
  <div class="menu-grid">
-  <button id="viewBtn">تبديل المنظور</button>
+  <button data-panel="build">تجهيز المتجر</button>
+  <button data-panel="inventory">المنتجات والمخزون</button>
+  <button data-panel="cashier">الكاشير والمبيعات</button>
+  <button data-panel="finance">التقارير</button>
+  <button id="storeToggle" class="primary">افتتاح المتجر</button>
+ </div>
+ <div class="menu-settings">
+  <button id="viewBtn">المنظور</button>
   <button id="characterBtn">إظهار الشخصية</button>
   <button id="fullscreenBtn">ملء الشاشة</button>
-  <button data-panel="build">البناء والأثاث</button>
-  <button data-panel="suppliers">شراء المنتجات</button>
-  <button data-panel="inventory">المخزون والأسعار</button>
-  <button data-panel="cashier">الكاشير</button>
-  <button data-panel="finance">التقارير المالية</button>
-  <button id="storeToggle" class="primary">افتتاح المتجر</button>
  </div>
 </div>
 <div class="hint" id="hint"></div>
@@ -295,6 +301,28 @@ function makeRoom(){
  box(scene,17.8,.18,.12,frame,0,.06,-7.82);
  box(scene,.12,.18,15.8,frame,-8.82,.06,0);
  box(scene,.12,.18,15.8,frame,8.82,.06,0);
+ // Street-facing shop windows: glass, mullions, lower display sills and warm interior light.
+ const shopGlass=new THREE.MeshStandardMaterial({color:'#9bbbc0',roughness:.2,metalness:.12,transparent:true,opacity:.42});
+ const metalFrame=mat('#5b6a68',.4,.62),sill=mat('#c7b99c',.72);
+ for(const x of [-5.9,5.9]){
+  box(scene,4.75,2.85,.06,shopGlass,x,2.55,8.13);
+  for(const side of [-1,1])box(scene,.075,3.02,.11,metalFrame,x+side*2.39,2.55,8.16);
+  box(scene,4.82,.08,.12,metalFrame,x,4.0,8.16);
+  box(scene,4.82,.08,.12,metalFrame,x,1.12,8.16);
+  box(scene,.065,2.78,.12,metalFrame,x,2.55,8.17);
+  box(scene,4.85,.16,.35,sill,x,1.0,8.32);
+  // Softly lit product-display platforms are visible through the glazing.
+  box(scene,2.9,.12,.52,mat('#a58c68'),x,.55,7.42);
+  const displayLamp=new THREE.PointLight('#f4ddae',.5,5);displayLamp.position.set(x,2.6,6.5);scene.add(displayLamp);
+ }
+ // Two open sliding entrance leaves with clear glazing and brushed handles.
+ for(const x of [-1.67,1.67]){
+  box(scene,1.12,3.65,.055,shopGlass,x,1.92,8.12);
+  for(const side of [-1,1])box(scene,.045,3.68,.09,metalFrame,x+side*.55,1.92,8.15);
+  box(scene,1.12,.055,.09,metalFrame,x,3.76,8.15);
+  box(scene,1.12,.055,.09,metalFrame,x,.1,8.15);
+  box(scene,.035,.72,.055,mat('#c1c6bd',.3,.75),x+(x<0?.42:-.42),1.85,8.22);
+ }
 }
 const exteriorObstacles=[];
 function makeBuilding(x,z,w,d,h,wallColor,accentColor){
@@ -736,7 +764,7 @@ function closePanel(){currentPanel='';$('#panelWrap').style.display='none'}
 function productRow(p){
  const inWarehouse=state.warehouse[p.id]||0;
  const onShelves=getShelves().filter(f=>f.productId===p.id).reduce((n,f)=>n+f.stock,0);
- return '<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · '+p.unit+' · المستودع '+inWarehouse+' · الرفوف '+onShelves+'</small><small>مرجع السوق: '+p.market+' · المصدر: '+p.source+' · '+marketPriceDate+'</small><a href="'+p.sourceUrl+'" target="_blank" rel="noopener">فتح مرجع السعر</a></div></div><div class="row-actions"><button data-down="'+p.id+'">−</button><b>'+money(p.price)+'</b><button data-up="'+p.id+'">+</button></div></div>';
+ return '<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · '+p.unit+' · المستودع '+inWarehouse+' · الرفوف '+onShelves+'</small><small>مرجع السوق: '+p.market+' · المصدر: '+p.source+' · '+marketPriceDate+'</small><a href="'+p.sourceUrl+'" target="_blank" rel="noopener">مرجع السعر</a></div></div><div class="row-actions"><button data-down="'+p.id+'">−</button><b>'+money(p.price)+'</b><button data-up="'+p.id+'">+</button><button data-order="'+p.id+'">شراء 8</button></div></div>';
 }
 function renderPanel(name){
  const titles={build:'البناء والأثاث',suppliers:'الموردون وشراء البضائع',inventory:'المخزون وتحديد الأسعار',cashier:'الكاشير وطابور العملاء',finance:'الإدارة المالية',shelf:'إعداد الرف'};
