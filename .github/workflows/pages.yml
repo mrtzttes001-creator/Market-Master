@@ -59,6 +59,31 @@ jobs:
             status=$(curl -sSIL -L --max-time 15 -o /dev/null -w '%{http_code}' "$url" || true)
             echo "$status $url"
           done < /tmp/market-master-assets.txt
+          curl -fsSL --max-time 30 https://mint.gg/free-3d-models/download/realistic-human.glb -o /tmp/market-master-human.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, struct
+          data = Path("/tmp/market-master-human.glb").read_bytes()
+          magic, version, total = struct.unpack_from("<4sII", data, 0)
+          if magic != b"glTF":
+              raise SystemExit(f"Human model is not binary glTF: {magic!r}")
+          offset, document = 12, None
+          while offset + 8 <= len(data):
+              size, kind = struct.unpack_from("<II", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == 0x4E4F534A:
+                  document = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+                  break
+          if document is None:
+              raise SystemExit("Human GLB has no JSON chunk")
+          nodes = document.get("nodes", [])
+          joints = sorted({joint for skin in document.get("skins", []) for joint in skin.get("joints", [])})
+          names = [nodes[index].get("name", f"node_{index}") for index in joints if index < len(nodes)]
+          print(f"Human GLB: {len(data)} bytes; {len(document.get('skins', []))} skins; {len(joints)} joints; {len(document.get('animations', []))} animations")
+          print("Rig joint names:", ", ".join(names[:100]) if names else "NO SKIN JOINTS FOUND")
+          PY
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
