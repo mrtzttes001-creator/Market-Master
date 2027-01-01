@@ -199,6 +199,15 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
 .menu-settings button{flex:1;min-height:36px;background:#e6e9df;color:#4b5e51;border:1px solid #c7d0c2;font-size:10px;padding:5px 6px}
 @media(max-width:760px){.menu-settings button{font-size:9px;min-height:34px}}
 
+
+/* Landscape-first play: show a real rotate gate on narrow portrait screens. */
+.rotate-notice{position:fixed;z-index:100;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#142b31f2,#243e43f2);backdrop-filter:blur(12px)}
+.rotate-card{background:#eef0e8;color:#30423c;border:1px solid #c2cbbf;border-radius:22px;padding:25px 22px;width:min(340px,92vw);text-align:center;box-shadow:0 22px 60px #08141b88}
+.rotate-card p{color:#69776f;font-size:13px;line-height:1.7;margin:10px 0 17px}
+.rotate-symbol{font-size:54px;color:#698b72;margin-bottom:8px}
+.rotate-card button{background:#698b72;color:white;border:0;width:100%;min-height:48px;border-radius:13px}
+@media(max-width:760px) and (orientation:portrait){.rotate-notice{display:flex!important}}
+@media(orientation:landscape){.rotate-notice{display:none!important}}
 </style>
 </head>
 <body>
@@ -243,7 +252,7 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
 </div>
 <div id="buildStatus">حرّك القطعة إلى مكان مناسب ثم اضغط تثبيت</div>
 <div class="rotate-notice" id="rotateNotice">
- <div class="rotate-card"><div class="rotate-symbol">↻</div><b>أدر الهاتف للوضع الأفقي</b><p>تم تصميم اللعبة للعب بالعرض.</p><button class="primary" id="orientationBtn">تفعيل الوضع الأفقي</button></div>
+ <div class="rotate-card"><div class="rotate-symbol">⤾</div><b>MARKET MASTER تعمل بالوضع الأفقي</b><p>أدر الهاتف للعرض. اضغط الزر لمحاولة تثبيت الاتجاه وملء الشاشة تلقائياً.</p><button class="primary" id="orientationBtn">الدخول بالوضع الأفقي</button></div>
 </div>
 <div class="panelwrap" id="panelWrap">
  <section class="panel">
@@ -319,10 +328,10 @@ try {
   throw new Error('فشل إنشاء WebGL. المحاولة الأولى: '+(primaryError.message||primaryError)+'؛ المحاولة الثانية: '+(fallbackError.message||fallbackError));
  }
 }
-const renderScaleCap=Math.min(devicePixelRatio,mobileGPU?1.0:1.5),renderScaleMin=Math.min(renderScaleCap,mobileGPU?.75:.92);
-let renderScale=Math.min(renderScaleCap,mobileGPU?.9:1.5),qualityAverage=1/60,qualityCheck=0,qualityStable=0;
+const renderScaleCap=Math.min(devicePixelRatio,mobileGPU?1.15:1.5),renderScaleMin=Math.min(renderScaleCap,mobileGPU?.72:.92);
+let renderScale=Math.min(renderScaleCap,mobileGPU?1.0:1.5),qualityAverage=1/60,qualityCheck=0,qualityStable=0,mobileShadows=true;
 function applyRenderScale(){renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight)}
-applyRenderScale();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+applyRenderScale();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.setClearColor('#b8c7cf',1);
 $('#game').appendChild(renderer.domElement);
 window.__MM_BOOT_STAGE__='بناء عالم المتجر';
@@ -334,7 +343,7 @@ sky.material.uniforms['mieDirectionalG'].value=.82;
 const skySun=new THREE.Vector3();skySun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(78),THREE.MathUtils.degToRad(205));
 sky.material.uniforms['sunPosition'].value.copy(skySun);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
-const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=!mobileGPU;const shadowResolution=mobileGPU?512:(innerWidth<760?768:1280);sun.shadow.mapSize.set(shadowResolution,shadowResolution);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;const shadowResolution=mobileGPU?512:(innerWidth<760?768:1280);sun.shadow.mapSize.set(shadowResolution,shadowResolution);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
 const rgbeLoader=new RGBELoader();
 rgbeLoader.load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/urban_street_01_1k.hdr',texture=>{
  texture.mapping=THREE.EquirectangularReflectionMapping;
@@ -344,12 +353,12 @@ rgbeLoader.load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/urban_stre
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function texturedSurface(base,grain,count=700,roughness=.92,bump=.028){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
- const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
+ const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
  for(let i=0;i<count;i++){
   const alpha=.025+Math.random()*.095;
-  ctx.fillStyle=grain+(Math.random()<.5?'':'');
-  ctx.globalAlpha=alpha;const w=1+Math.random()*5,h=1+Math.random()*4;
-  ctx.fillRect(Math.random()*256,Math.random()*256,w,h);
+  ctx.fillStyle=grain;
+  ctx.globalAlpha=alpha;const w=1+Math.random()*7,h=1+Math.random()*5;
+  ctx.fillRect(Math.random()*512,Math.random()*512,w,h);
  }
  ctx.globalAlpha=1;
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
@@ -384,13 +393,20 @@ const mats={
 };
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
-function enableShadows(root){root.traverse(o=>{if(o.isMesh){o.castShadow=!mobileGPU;o.receiveShadow=true}});return root}
+function enableShadows(root){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root}
 function makeRoom(){
  const tile=surface.tile,plaster=surface.plaster,frame=mat('#9b9b8b',.72),windowGlass=mat('#91b5c0',.2,.18);
  box(scene,18,.25,16,tile,0,-.17,0);
  box(scene,18,5.4,.22,plaster,0,2.55,-8);
  box(scene,.22,5.4,16,plaster,-9,2.55,0);
  box(scene,.22,5.4,16,plaster,9,2.55,0);
+ // Enclosed modern ceiling with recessed LED strips.
+ const ceiling=mat('#d8ded7',.9,.02),led=new THREE.MeshStandardMaterial({color:'#fff6df',emissive:'#fff0cb',emissiveIntensity:1.35,roughness:.3});
+ box(scene,18,.18,16,ceiling,0,5.42,0);
+ for(const x of [-6,-2,2,6])for(const z of [-5,0,5]){
+  box(scene,2.25,.025,.13,led,x,5.315,z);
+  box(scene,2.42,.045,.19,mat('#c1cbc2',.55,.24),x,5.285,z);
+ }
  // Front facade keeps a central entrance open for walking outside.
  box(scene,6.2,5.4,.22,plaster,-5.9,2.55,8);
  box(scene,6.2,5.4,.22,plaster,5.9,2.55,8);
@@ -1127,8 +1143,8 @@ function nextDay(){
 }
 function openStore(){
  if(state.storeOpen){state.storeOpen=false;sync();notify('تم إغلاق المتجر');return}
- if(!getShelves().length){notify('اشترِ رفاً واحداً على الأقل ثم افتح المتجر');return}
- state.storeOpen=true;spawnClock=2.3;sync();notify('افتُتح المتجر · العملاء يدخلون؛ المبيعات تبدأ عند توفر مخزون');
+ state.storeOpen=true;spawnClock=1.7;sync();
+ notify(getShelves().some(f=>f.productId&&f.stock>0)?'افتُتح المتجر · العملاء يتسوقون والدفع الذاتي يعمل':'افتُتح المتجر · الزوار يدخلون؛ جهّز المنتجات لبدء البيع');
 }
 function makeHuman(clothing,skinColor,hairColor){
  const root=group();
@@ -1380,13 +1396,20 @@ function registerApproach(){
  return {x:t.x,z:t.z+1.75};
 }
 function spawnCustomer(){
- const shelvesToBrowse=getShelves();
- if(!state.storeOpen||!shelvesToBrowse.length||customers.length>=7)return;
- const available=shelvesToBrowse.filter(f=>{const p=productById(f.productId);return p&&f.stock>0&&p.price<=p.reference*1.65});
+ if(!state.storeOpen||customers.length>=9)return;
+ const available=getShelves().filter(f=>{
+  const p=productById(f.productId);
+  return p&&f.stock>0&&p.price<=p.reference*1.65;
+ });
  const c=makeShopper();customers.push(c);
- const pool=available.length?available:shelvesToBrowse;
- const target=pool[Math.floor(Math.random()*pool.length)];
- c.target=target;moveCustomer(c,shelfApproach(target),'shopping');
+ if(available.length){
+  const target=available[Math.floor(Math.random()*available.length)];
+  c.target=target;moveCustomer(c,shelfApproach(target),'shopping');
+ }else{
+  c.target=null;
+  const browsePoint={x:(Math.random()-.5)*5.5,z:-1+Math.random()*4.2};
+  moveCustomer(c,browsePoint,'shopping');
+ }
 }
 function updateCustomers(dt){
  for(let i=customers.length-1;i>=0;i--){
@@ -1409,7 +1432,6 @@ function updateCustomers(dt){
    c.timer-=dt;if(c.timer<=0){
     const f=c.target,p=f?productById(f.productId):null;
     if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
-     if(p.price>p.reference*1.35&&Math.random()<.25){moveCustomer(c,{x:0,z:11.35},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
      f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];
      if(c.basketGoods){
@@ -1435,12 +1457,12 @@ function updateCustomers(dt){
  }
  if(checkoutQueue.length){
   cashierClock+=dt;
-  const interval=state.staff>0?1.45:2.15;
+  const interval=state.staff>0?1.15:1.65;
   if(cashierClock>=interval){cashierClock=0;processCheckout(true,'cash')}
  }else cashierClock=0;
  if(state.storeOpen){
   spawnClock+=dt;
-  if(spawnClock>2.75){spawnClock=0;spawnCustomer()}
+  if(spawnClock>2.2){spawnClock=0;spawnCustomer()}
  }
 }
 function queuePosition(index){
@@ -1508,11 +1530,17 @@ $('#closeMenu').onclick=()=>$('#gameMenu').classList.remove('open');
 $('#closePanel').onclick=closePanel;
 $('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')closePanel()});
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openPanel(b.dataset.panel);$('#gameMenu').classList.remove('open')}));
+function syncOrientationGate(){
+ const portrait=innerWidth<=760&&innerHeight>innerWidth;
+ $('#rotateNotice').style.display=portrait?'flex':'none';
+ document.body.classList.toggle('portrait-blocked',portrait);
+}
 async function enterImmersiveMode(){
  try{
   if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
-  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});
- }catch{}
+  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
+ }catch(error){notify('أدر الهاتف يدوياً إلى الوضع الأفقي لإكمال اللعب')}
+ syncOrientationGate();
 }
 $('#fullscreenBtn').onclick=async()=>{
  if(document.fullscreenElement){try{await document.exitFullscreen()}catch{}}
@@ -1520,7 +1548,9 @@ $('#fullscreenBtn').onclick=async()=>{
 };
 $('#orientationBtn').onclick=enterImmersiveMode;
 document.addEventListener('fullscreenchange',()=>{$('#fullscreenBtn').textContent=document.fullscreenElement?'إنهاء':'ملء الشاشة'});
-window.addEventListener('orientationchange',()=>{$('#rotateNotice').style.display=innerWidth>innerHeight?'none':''});
+window.addEventListener('orientationchange',syncOrientationGate);
+window.addEventListener('resize',syncOrientationGate);
+syncOrientationGate();
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e')interact();if(k==='v')setView(view==='third'?'first':'third');if(k==='escape')cancelPlacement();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()},{passive:false});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const joystick=$('#joystick'),joyKnob=$('#joyKnob');
@@ -1582,12 +1612,17 @@ function animate(now){
  if(mobileGPU){
   qualityAverage=qualityAverage*.92+Math.min(frameSeconds,.1)*.08;qualityCheck+=frameSeconds;
   if(qualityCheck>=2.5){
-   if(qualityAverage>.033&&renderScale>renderScaleMin){
+   if(qualityAverage>.036&&renderScale>renderScaleMin){
     renderScale=Math.max(renderScaleMin,renderScale-.08);qualityStable=0;applyRenderScale();
+   }
+   if(qualityAverage>.038&&mobileShadows){
+    renderer.shadowMap.enabled=false;sun.castShadow=false;mobileShadows=false;qualityStable=0;
    }else if(qualityAverage<.018){
     qualityStable+=qualityCheck;
-    if(qualityStable>=8&&renderScale<renderScaleCap){
-     renderScale=Math.min(renderScaleCap,renderScale+.03);qualityStable=0;applyRenderScale();
+    if(qualityStable>=8){
+     if(renderScale<renderScaleCap){renderScale=Math.min(renderScaleCap,renderScale+.03);applyRenderScale()}
+     if(!mobileShadows){renderer.shadowMap.enabled=true;sun.castShadow=true;mobileShadows=true}
+     qualityStable=0;
     }
    }else qualityStable=0;
    qualityCheck=0;
@@ -1652,10 +1687,35 @@ function persistFixtures(){
 const originalSave=save;
 save=function(){persistFixtures();state.showCharacter=showCharacter;state.prices=Object.fromEntries(products.map(p=>[p.id,p.price]));state.playerPosition={x:player.position.x,z:player.position.z,yaw,pitch,cameraDistance,view};originalSave()};
 restoreFixtures();
+function ensureStarterStock(){
+ if(state.starterKitGranted)return false;
+ let shelf=getShelves().find(f=>f.productId&&f.stock>0);
+ if(!shelf){
+  shelf=getShelves().find(f=>!f.productId);
+  if(!shelf){
+   const visual=makeFurnitureVisual('shelf',false);
+   visual.group.position.set(0,0,2.6);scene.add(visual.group);
+   shelf={id:nextFixtureId++,type:'shelf',x:0,z:2.6,rotation:0,group:visual.group,width:visual.width,depth:visual.depth,height:visual.height,productId:null,stock:0};
+   fixtures.push(shelf);
+  }
+  const bread=productById('bread'),quantity=Math.min(8,Math.floor(Math.max(0,state.cash)/bread.cost));
+  shelf.productId=bread.id;shelf.stock=quantity;
+  if(!shelf.priceTag){shelf.priceTag=makePriceTag(shelf);shelf.group.add(shelf.priceTag)}
+  state.cash=Math.max(0,state.cash-quantity*bread.cost);
+  updateShelf(shelf);
+  window.__MM_STARTER_KIT__={shelfId:shelf.id,productId:bread.id,quantity};
+ }
+ state.starterKitGranted=true;
+ return true;
+}
+const starterKitGranted=ensureStarterStock();
 function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
 }
 cleanupRestore();sync();
+if(starterKitGranted&&window.__MM_STARTER_KIT__?.quantity>0){
+ setTimeout(()=>notify('هدية البداية: رف مجهز بـ '+window.__MM_STARTER_KIT__.quantity+' وحدات خبز · افتح المتجر لاستقبال العملاء'),900);
+}
 window.__MM_BOOT_STAGE__='تحميل النماذج الإضافية وبدء الإطار الأول';
 loadRealProductModels();loadRealWorldModels();
 requestAnimationFrame(animate);
