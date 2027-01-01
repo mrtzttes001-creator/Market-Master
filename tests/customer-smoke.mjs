@@ -86,17 +86,18 @@ for (const rotation of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
 
 assert.match(html, /if\(checkoutQueue\.length\)[\s\S]*?processCheckout\(true,'cash'\)/, "Queue must trigger actual self-checkout");
 assert.match(html, /payment:automatic\?\(state\.staff>0\?'موظف الكاشير':'الدفع الذاتي'\)/, "Self-checkout must be recorded in sales history");
-const spawnFactory = new Function("state", "customers", "getShelves", "productById", "makeShopper", "moveCustomer", `
+const spawnFactory = new Function("state", "customers", "getShelves", "productById", "makeShopper", "moveCustomer", "shelfApproach", `
   ${extractFunction("spawnCustomer")}
   return spawnCustomer;
 `);
 const moves = [];
-const shelf = { id: 12, productId: "bread", stock: 8, price: .4, reference: .4 };
+const shelf = { id: 12, productId: "bread", stock: 8, price: .4, reference: .4, x: 0, z: 2.6, width: 2, depth: .7, rotation: 0 };
 const bread = { id: "bread", price: .4, reference: .4 };
 const stockedCustomers = [];
 const spawnStocked = spawnFactory(
   { storeOpen: true }, stockedCustomers, () => [shelf], id => id === "bread" ? bread : null,
-  () => ({ id: "buyer", target: null }), (customer, target, after) => moves.push({ customer, target, after })
+  () => ({ id: "buyer", target: null }), (customer, target, after) => moves.push({ customer, target, after }),
+  f => ({ x: f.x, z: f.z + .97 })
 );
 spawnStocked();
 assert.equal(stockedCustomers.length, 1, "Opening store must spawn a customer");
@@ -107,7 +108,8 @@ const visitorCustomers = [];
 const visitorMoves = [];
 const spawnVisitor = spawnFactory(
   { storeOpen: true }, visitorCustomers, () => [], () => null,
-  () => ({ id: "visitor", target: null }), (customer, target, after) => visitorMoves.push({ customer, target, after })
+  () => ({ id: "visitor", target: null }), (customer, target, after) => visitorMoves.push({ customer, target, after }),
+  f => ({ x: f.x, z: f.z + .97 })
 );
 spawnVisitor();
 assert.equal(visitorCustomers.length, 1, "Visitors must enter even before a shelf is installed");
