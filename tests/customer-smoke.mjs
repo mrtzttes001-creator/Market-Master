@@ -86,8 +86,44 @@ for (const rotation of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
 
 assert.match(html, /if\(checkoutQueue\.length\)[\s\S]*?processCheckout\(true,'cash'\)/, "Queue must trigger actual self-checkout");
 assert.match(html, /payment:automatic\?\(state\.staff>0\?'موظف الكاشير':'الدفع الذاتي'\)/, "Self-checkout must be recorded in sales history");
-assert.match(html, /if\(!state\.storeOpen\|\|!shelvesToBrowse\.length\|\|customers\.length>=7\)return;/, "Customers must enter when the store has a shelf even before it is stocked");
-assert.match(html, /if\(!getShelves\(\)\.length\)/, "Opening the store must not require a cashier or pre-stocked items");
-assert.match(html, /cameraDistance=3\.45/, "Third-person camera default must be close to the player");
+const spawnFactory = new Function("state", "customers", "getShelves", "productById", "makeShopper", "moveCustomer", `
+  ${extractFunction("spawnCustomer")}
+  return spawnCustomer;
+`);
+const moves = [];
+const shelf = { id: 12, productId: "bread", stock: 8, price: .4, reference: .4 };
+const bread = { id: "bread", price: .4, reference: .4 };
+const stockedCustomers = [];
+const spawnStocked = spawnFactory(
+  { storeOpen: true }, stockedCustomers, () => [shelf], id => id === "bread" ? bread : null,
+  () => ({ id: "buyer", target: null }), (customer, target, after) => moves.push({ customer, target, after })
+);
+spawnStocked();
+assert.equal(stockedCustomers.length, 1, "Opening store must spawn a customer");
+assert.equal(moves[0].after, "shopping", "Stocked shopper must get a shopping route");
+assert.equal(moves[0].target.x, shelf.x, "Stocked shopper must be routed toward a stocked shelf");
 
-console.log("Customer AI smoke tests passed: entrance, 4 shelf orientations, checkout path, exit path, self-checkout and HUD camera distance.");
+const visitorCustomers = [];
+const visitorMoves = [];
+const spawnVisitor = spawnFactory(
+  { storeOpen: true }, visitorCustomers, () => [], () => null,
+  () => ({ id: "visitor", target: null }), (customer, target, after) => visitorMoves.push({ customer, target, after })
+);
+spawnVisitor();
+assert.equal(visitorCustomers.length, 1, "Visitors must enter even before a shelf is installed");
+assert.equal(visitorCustomers[0].target, null, "Non-buying visitor must not invent a purchase");
+assert.equal(visitorMoves[0].after, "shopping", "Visitor must still walk into the store");
+assert.ok(Math.abs(visitorMoves[0].target.x) <= 2.75, "Visitor browse point must be inside the shop");
+assert.ok(visitorMoves[0].target.z >= -1 && visitorMoves[0].target.z <= 3.2, "Visitor browse point must be inside the shop");
+
+assert.match(html, /if\(!state\.storeOpen\|\|customers\.length>=9\)return;/, "Customer spawn must not require shelves");
+assert.match(html, /function openStore\(\)[\s\S]*?state\.storeOpen=true/, "Store must open without a cashier or shelf");
+assert.match(html, /function ensureStarterStock\(\)[\s\S]*?shelf\.stock=quantity/, "First-time store must receive a paid starter stock");
+assert.match(html, /processCheckout\(true,'cash'\)/, "Queue must trigger actual self-checkout");
+assert.match(html, /payment:automatic\?\(state\.staff>0\?'موظف الكاشير':'الدفع الذاتي'\)/, "Self-checkout must be recorded in sales history");
+assert.match(html, /cameraDistance=3\.45/, "Third-person camera default must be close to the player");
+assert.match(html, /@media\(max-width:760px\) and \(orientation:portrait\)\{\.rotate-notice\{display:flex!important\}\}/, "Portrait mode must show the landscape gate");
+assert.match(html, /ctx\.fillRect\(0,0,512,512\)/, "Surface texture must fill the full 512px canvas");
+assert.match(html, /ctx\.fillRect\(Math\.random\(\)\*512,Math\.random\(\)\*512/, "Surface grain must cover the complete texture");
+
+console.log("Customer AI smoke tests passed: stocked buyer spawn, no-stock visitors, entrance/shelf/checkout/exit routes, self-checkout, landscape gate and full-size PBR textures.");
