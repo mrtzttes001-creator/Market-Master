@@ -1,4 +1,4 @@
-const CACHE_NAME = 'market-master-v16';
+const CACHE_NAME = 'market-master-v17';
 const SHELL = [
   './',
   './index.html',
