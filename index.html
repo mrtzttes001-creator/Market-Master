@@ -297,7 +297,7 @@ function getTable(){return fixtures.find(f=>f.type==='table')}
 function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v4';
-let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,staff:0,warehouse:{},storeOpen:false,history:[]};
+let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},storeOpen:false,history:[]};
 let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0}
@@ -365,7 +365,7 @@ function checkPlacement(){
 function confirmPlacement(){
  if(!placement||!checkPlacement())return;
  if(state.cash<placement.cost){notify('الرصيد لا يكفي لشراء هذه القطعة');return}
- state.cash-=placement.cost;
+ state.cash-=placement.cost;state.equipmentInvestment=(state.equipmentInvestment||0)+placement.cost;
  const def=BUILD_DEFS[placement.type],real=makeFurnitureVisual(placement.type,false);
  scene.add(real.group);real.group.position.copy(placement.group.position);real.group.rotation.y=placement.rotation;
  const f={id:nextFixtureId++,type:placement.type,x:placement.x,z:placement.z,rotation:placement.rotation,group:real.group,width:real.width,depth:real.depth,height:real.height,productId:null,stock:0};
@@ -414,7 +414,7 @@ function productShelfPanel(f){
  html+='<div class="panel-actions"><button class="primary" id="saveShelfProduct">حفظ المنتج</button><button id="restock6">تعبئة 6 وحدات</button><button id="restockAll">تعبئة المتاح</button></div>';
  if(f.productId){const p=productById(f.productId);html+='<div class="row"><span>سعر البيع</span><b>'+money(p.price)+'</b></div>'}
  $('#panelContent').innerHTML=html;
- $('#saveShelfProduct').onclick=()=>{const id=$('#shelfProduct').value;if(!id){notify('اختر منتجاً');return}const p=productById(id);if(!p){notify('المنتج غير موجود');return}f.productId=id;f.stock=0;updateShelf(f);closePanel();sync();notify('تم تخصيص '+p.name+' للرف')};
+ $('#saveShelfProduct').onclick=()=>{const id=$('#shelfProduct').value;if(!id){notify('اختر منتجاً');return}const p=productById(id);if(!p){notify('المنتج غير موجود');return}if(id!==f.productId&&f.productId&&f.stock>0){state.warehouse[f.productId]=(state.warehouse[f.productId]||0)+f.stock;f.stock=0}f.productId=id;updateShelf(f);closePanel();sync();notify('تم تخصيص '+p.name+' للرف')};
  $('#restock6').onclick=()=>restockShelf(f,6);
  $('#restockAll').onclick=()=>restockShelf(f,12);
  $('#panelWrap').style.display='flex';
@@ -451,14 +451,14 @@ function renderPanel(name){
   if(checkoutQueue.length){
    html+='<h3>طابور الدفع</h3>';
    checkoutQueue.forEach((c,i)=>{const total=c.order.reduce((n,l)=>n+l.qty*l.price,0);html+='<div class="row"><span>عميل '+(i+1)+' · '+c.order.map(l=>productById(l.id).name+' × '+l.qty).join('، ')+'</span><b>'+money(total)+'</b></div>'});
-   html+='<button id="checkoutNow" class="primary">مسح المنتجات وإتمام البيع</button>';
+   html+='<div class="field"><label>طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقداً</option><option value="card">بطاقة بنكية</option></select></div><button id="checkoutNow" class="primary">مسح المنتجات وإتمام البيع</button>';
   }else html+='<div class="notice">لا يوجد عميل جاهز للدفع حالياً. افتح المتجر بعد وضع المنتجات على الرفوف وتركيب جهاز الكاشير.</div>';
   html+='<div class="row"><span>جهاز الكاشير</span><b>'+(getRegister()?'مثبّت':'غير موجود')+'</b></div><div class="row"><span>موظف كاشير</span><b>'+state.staff+'</b></div>';
   if(!state.staff)html+='<div class="panel-actions"><button id="hireCashier">توظيف كاشير · 40 د.أ</button></div>';
  }else if(name==='finance'){
   const gross=state.revenue-state.soldCost,net=gross-state.expenses;
   html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(state.cash)+'</strong></div><div class="card"><small>الإيرادات</small><strong>'+money(state.revenue)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(state.soldCost)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>المصروفات</small><strong>'+money(state.expenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong>'+money(net)+'</strong></div></div>';
-  html+='<div class="row"><span>هامش الربح الإجمالي</span><b>'+(state.revenue?((gross/state.revenue)*100).toFixed(1):'0.0')+'%</b></div><div class="row"><span>الوحدات المباعة</span><b>'+state.history.reduce((n,x)=>n+x.qty,0)+'</b></div><h3>آخر الفواتير</h3>';
+  html+='<div class="row"><span>هامش الربح الإجمالي</span><b>'+(state.revenue?((gross/state.revenue)*100).toFixed(1):'0.0')+'%</b></div><div class="row"><span>الوحدات المباعة إجمالاً</span><b>'+state.unitsSold+'</b></div><div class="row"><span>استثمارات الأثاث والأجهزة</span><b>'+money(state.equipmentInvestment||0)+'</b></div><h3>آخر الفواتير</h3>';
   html+=state.history.length?state.history.slice(0,10).map(x=>'<div class="row"><span>اليوم '+x.day+' · '+x.qty+' وحدات</span><b>'+money(x.total)+'</b></div>').join(''):'<p class="muted">لا توجد فواتير بعد.</p>';
   html+='<div class="panel-actions"><button id="nextDay">إنهاء اليوم وبدء يوم جديد</button></div>';
  }else if(name==='shelf'){
@@ -470,7 +470,7 @@ function renderPanel(name){
  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>setPrice(b.dataset.up,.05));
  document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>setPrice(b.dataset.down,-.05));
  document.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{const f=fixtures.find(x=>x.id===Number(b.dataset.shelf));if(f)productShelfPanel(f)});
- $('#checkoutNow')?.addEventListener('click',()=>processCheckout(false));
+ $('#checkoutNow')?.addEventListener('click',()=>processCheckout(false,$('#paymentMethod')?.value||'cash'));
  $('#hireCashier')?.addEventListener('click',hireCashier);
  $('#nextDay')?.addEventListener('click',nextDay);
 }
@@ -631,12 +631,12 @@ function finishCustomerRoute(c){
  else if(c.after==='queue'){c.state='queue';if(!checkoutQueue.includes(c))checkoutQueue.push(c);sync()}
  else if(c.after==='leave'){c.state='leaving';c.timer=2.5}
 }
-function processCheckout(automatic){
+function processCheckout(automatic,paymentMethod){
  const c=checkoutQueue.shift();if(!c){notify('لا يوجد عميل ينتظر الدفع');return}
  const total=c.order.reduce((n,l)=>n+l.qty*l.price,0),cost=c.order.reduce((n,l)=>n+l.qty*l.cost,0),qty=c.order.reduce((n,l)=>n+l.qty,0);
  if(!qty){notify('الفاتورة فارغة');return}
- state.cash+=total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;
- state.history.unshift({day:state.day,total,qty,items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
+ state.cash+=total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;
+ state.history.unshift({day:state.day,total,qty,payment:automatic?'موظف الكاشير':paymentMethod==='card'?'بطاقة':'نقداً',items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
  c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:7},'leave');
  sync();notify((automatic?'أكمل الكاشير عملية البيع · ':'تمت عملية البيع · ')+money(total));
 }
