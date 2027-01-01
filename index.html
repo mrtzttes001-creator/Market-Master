@@ -813,21 +813,56 @@ function openStore(){
 }
 function makeHuman(clothing,skinColor,hairColor){
  const root=group();
- const skin=mat(skinColor||'#b98260',.86),cloth=mat(clothing,.82),pants=mat('#354455'),hair=mat(hairColor||'#342b26'),shoe=mat('#27343d');
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.48,5,12),cloth);torso.position.y=1.13;root.add(torso);
- const pelvis=new THREE.Mesh(new THREE.BoxGeometry(.38,.23,.25),pants);pelvis.position.y=.77;root.add(pelvis);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.16,12),skin);neck.position.y=1.51;root.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.205,18,14),skin);head.scale.set(.92,1.12,.9);head.position.y=1.73;root.add(head);
- const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.21,16,10,0,Math.PI*2,0,Math.PI*.56),hair);hairCap.position.y=1.79;root.add(hairCap);
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),skin);nose.scale.set(.7,.8,1.1);nose.position.set(0,1.7,.19);root.add(nose);
- for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),mat('#202a30'));eye.position.set(x,1.76,.178);root.add(eye)}
+ const skin=mat(skinColor||'#b98260',.88),cloth=mat(clothing,.8),pants=mat('#344452',.9),hair=mat(hairColor||'#342b26',.94),shoe=mat('#252e34',.58,.08);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.49,9,24),cloth);torso.position.y=1.12;root.add(torso);
+ const shoulders=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),cloth);shoulders.scale.set(.31,.18,.205);shoulders.position.set(0,1.39,0);root.add(shoulders);
+ const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.17,5,16),pants);pelvis.position.y=.77;pelvis.scale.set(1,.78,.72);root.add(pelvis);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.073,.084,.17,18),skin);neck.position.y=1.51;root.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.205,32,24),skin);head.scale.set(.93,1.12,.91);head.position.y=1.73;root.add(head);
+ // Ears, hairline, sideburns and a shaped fringe.
+ for(const side of [-1,1]){
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.052,16,12),skin);ear.scale.set(.62,1,.7);ear.position.set(side*.194,1.72,0);root.add(ear);
+  const sideburn=new THREE.Mesh(new THREE.SphereGeometry(.06,14,10),hair);sideburn.scale.set(.55,1.35,.72);sideburn.position.set(side*.17,1.79,.045);root.add(sideburn);
+ }
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.212,32,20,0,Math.PI*2,0,Math.PI*.55),hair);hairCap.position.y=1.8;root.add(hairCap);
+ const fringe=new THREE.Mesh(new THREE.SphereGeometry(.13,20,14),hair);fringe.scale.set(1.25,.38,.75);fringe.position.set(0,1.86,.16);root.add(fringe);
+ // Face: eye whites, irises, brows, nose, ears and a subtle mouth.
+ for(const x of [-.078,.078]){
+  const white=new THREE.Mesh(new THREE.SphereGeometry(.031,14,12),mat('#f4eee4',.45));white.scale.set(1,.72,.45);white.position.set(x,1.755,.174);root.add(white);
+  const iris=new THREE.Mesh(new THREE.SphereGeometry(.014,12,10),mat('#493a30',.4));iris.position.set(x,1.754,.19);root.add(iris);
+  const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.012,.055,3,8),hair);brow.position.set(x,1.805,.174);brow.rotation.z=x>0?-.08:.08;root.add(brow);
+ }
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.038,14,12),skin);nose.scale.set(.72,.85,1.05);nose.position.set(0,1.704,.198);root.add(nose);
+ const mouth=new THREE.Mesh(new THREE.BoxGeometry(.066,.012,.009),mat('#80594c'));mouth.position.set(0,1.64,.187);root.add(mouth);
+ // Collar, placket and discreet jacket pockets add shape to clothing.
+ const collar=box(root,.2,.06,.19,mat('#d4d8d0'),0,1.44,.07);
+ collar.rotation.x=-.25;
+ box(root,.028,.42,.012,mat('#d8d5c6'),0,1.13,.235);
+ for(const y of [1.29,1.17,1.05,.93]){
+  const button=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),mat('#e1d6b8'));button.position.set(0,y,.248);root.add(button);
+ }
+ for(const side of [-1,1]){
+  const pocket=box(root,.115,.13,.018,cloth,side*.125,1.18,.225);
+  const pocketFlap=box(root,.12,.026,.022,mat('#d0d5cb'),side*.125,1.25,.236);
+ }
  const limb=(side,isArm)=>{
   const pivot=group(root);pivot.position.set(side*(isArm?.285:.125),isArm?1.31:.72,0);
-  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(isArm?.09:.105,isArm?.29:.32,4,10),isArm?cloth:pants);upper.position.y=isArm?-.2:-.2;pivot.add(upper);
+  const upperGeo=isArm?new THREE.CapsuleGeometry(.092,.29,7,16):new THREE.CapsuleGeometry(.105,.32,7,16);
+  const upper=new THREE.Mesh(upperGeo,isArm?cloth:pants);upper.position.y=-.2;pivot.add(upper);
+  const elbow=new THREE.Mesh(new THREE.SphereGeometry(isArm?.078:.096,14,10),isArm?cloth:pants);elbow.position.y=-.37;pivot.add(elbow);
   const lowerPivot=group(pivot);lowerPivot.position.y=isArm?-.39:-.4;
-  const lower=new THREE.Mesh(new THREE.CapsuleGeometry(isArm?.075:.09,isArm?.29:.31,4,10),isArm?cloth:pants);lower.position.y=-.19;lowerPivot.add(lower);
-  if(isArm){const hand=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),skin);hand.position.y=-.4;lowerPivot.add(hand)}
-  else{const foot=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.32),shoe);foot.position.set(0,-.39,.07);lowerPivot.add(foot)}
+  const lower=new THREE.Mesh(isArm?new THREE.CapsuleGeometry(.076,.29,7,16):new THREE.CapsuleGeometry(.09,.31,7,16),isArm?cloth:pants);lower.position.y=-.19;lowerPivot.add(lower);
+  if(isArm){
+   const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.06,16),mat('#d3d8cc'));cuff.position.y=-.34;lowerPivot.add(cuff);
+   const hand=new THREE.Mesh(new THREE.SphereGeometry(.077,16,12),skin);hand.position.y=-.42;lowerPivot.add(hand);
+   for(let finger=-1;finger<=1;finger++){
+    const f=new THREE.Mesh(new THREE.CapsuleGeometry(.014,.045,3,6),skin);f.position.set(finger*.027,-.48,.018);lowerPivot.add(f);
+   }
+  }else{
+   const ankle=new THREE.Mesh(new THREE.CylinderGeometry(.074,.078,.1,14),skin);ankle.position.y=-.36;lowerPivot.add(ankle);
+   const foot=new THREE.Mesh(new THREE.BoxGeometry(.2,.13,.34),shoe);foot.position.set(0,-.42,.08);lowerPivot.add(foot);
+   const sole=new THREE.Mesh(new THREE.BoxGeometry(.205,.025,.345),mat('#171f23'));sole.position.set(0,-.485,.08);lowerPivot.add(sole);
+  }
   return {pivot,lower:lowerPivot};
  };
  const leftArm=limb(-1,true),rightArm=limb(1,true),leftLeg=limb(-1,false),rightLeg=limb(1,false);
