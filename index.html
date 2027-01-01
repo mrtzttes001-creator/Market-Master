@@ -287,23 +287,23 @@ function makeBuilding(x,z,w,d,h,wallColor,accentColor){
  const bays=Math.max(2,Math.floor(w/2.5));
  for(let i=0;i<bays;i++){
   const xx=-w/2+(i+.5)*w/bays;
-  box(g,w/bays-.38,1.65,.08,glass,xx,1.25,d/2+.055);
-  box(g,.07,1.82,.12,accent,xx-w/(bays*2),1.25,d/2+.08);
-  box(g,.07,1.82,.12,accent,xx+w/(bays*2),1.25,d/2+.08);
-  box(g,w/bays-.28,.09,.13,accent,xx,2.18,d/2+.08);
+  box(g,w/bays-.38,1.65,.08,glass,xx,1.25,-d/2-.055);
+  box(g,.07,1.82,.12,accent,xx-w/(bays*2),1.25,-d/2-.08);
+  box(g,.07,1.82,.12,accent,xx+w/(bays*2),1.25,-d/2-.08);
+  box(g,w/bays-.28,.09,.13,accent,xx,2.18,-d/2-.08);
   if(h>6){
-   box(g,w/bays-.52,1.12,.08,glass,xx,4.15,d/2+.055);
-   box(g,.08,1.2,.13,accent,xx,4.15,d/2+.08);
-   box(g,w/bays-.35,.1,.15,accent,xx,3.55,d/2+.08);
+   box(g,w/bays-.52,1.12,.08,glass,xx,4.15,-d/2-.055);
+   box(g,.08,1.2,.13,accent,xx,4.15,-d/2-.08);
+   box(g,w/bays-.35,.1,.15,accent,xx,3.55,-d/2-.08);
   }
  }
- box(g,Math.min(2.4,w*.6),.78,.35,accent,0,2.65,d/2+.22);
- box(g,Math.min(2.6,w*.64),.08,.43,dark,0,3.08,d/2+.22);
+ box(g,Math.min(2.4,w*.6),.78,.35,accent,0,2.65,-d/2-.22);
+ box(g,Math.min(2.6,w*.64),.08,.43,dark,0,3.08,-d/2-.22);
  for(let i=0;i<Math.floor(w/2);i++){
   const planterX=-w/2+1+i*2;
   if(Math.abs(planterX)<w/2-.4){
-   box(g,.9,.38,.62,mat('#907458'),planterX,.2,d/2+.48);
-   const shrub=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat('#64805b'));shrub.position.set(planterX,.62,d/2+.48);g.add(shrub);
+   box(g,.9,.38,.62,mat('#907458'),planterX,.2,-d/2-.48);
+   const shrub=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat('#64805b'));shrub.position.set(planterX,.62,-d/2-.48);g.add(shrub);
   }
  }
  g.position.set(x,0,z);scene.add(g);return g;
