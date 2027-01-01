@@ -109,6 +109,12 @@ function makeShelf(x,z,n){
    g.add(p);packages.push(p);
   }
  }
+ const signCanvas=document.createElement('canvas');signCanvas.width=256;signCanvas.height=64;
+ const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#19364e';signCtx.fillRect(0,0,256,64);
+ signCtx.fillStyle='#f5d18a';signCtx.font='bold 27px system-ui';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText(product.name,128,33);
+ const signTexture=new THREE.CanvasTexture(signCanvas);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.36),new THREE.MeshBasicMaterial({map:signTexture}));
+ sign.position.set(0,2.23,.62);g.add(sign);
  const shelf={x,z,g,n,productId:product.id,packages,display:8};shelves.push(shelf);
 }
 [[-7,-3],[-2,-3],[3,-3],[8,-3],[-7,3],[-2,3],[3,3]].forEach((p,i)=>makeShelf(p[0],p[1],i));
@@ -124,7 +130,8 @@ function shopper(x,z,color,phase){
  const bag=new THREE.Group();bag.position.set(.32,.62,.05);g.add(bag);
  const basket=new THREE.Mesh(new THREE.BoxGeometry(.34,.22,.27),mat('#314d62'));basket.position.y=.03;bag.add(basket);
  for(let x=-1;x<=1;x+=2)cube(.025,.18,.025,mat('#9bb0bd'),x*.15,.15,.1,bag);
- shoppers.push({g,phase,state:'idle',timer:Math.random()*3,order:[],route:[],routeIndex:0,afterWalk:'',targetShelf:null});
+ const goods=new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.16),mat('#e1ad4d'));goods.position.set(0,.17,0);bag.add(goods);goods.visible=false;
+ shoppers.push({g,phase,state:'idle',timer:Math.random()*3,order:[],route:[],routeIndex:0,afterWalk:'',targetShelf:null,basketGoods:goods});
 }
 shopper(-5,0,'#315d88',.2);shopper(1,0,'#a55c43',2.3);shopper(6,1,'#526d55',4.5);shopper(5,-7,'#76618b',1.1);
 // Player avatar
@@ -230,7 +237,7 @@ function assignCustomer(c){
  const available=shelves.filter(sh=>(shelfStocks[sh.n]||0)>0);
  if(!available.length){c.state='idle';c.timer=2.5;return}
  const sh=available[Math.floor(Math.random()*available.length)];
- c.targetShelf=sh;c.order=[];
+ c.targetShelf=sh;c.order=[];if(c.basketGoods)c.basketGoods.visible=false;
  const approachZ=sh.z+1.45;
  if(sh.z>0)routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x+2,0,0),new THREE.Vector3(sh.x+2,0,approachZ),new THREE.Vector3(sh.x,0,approachZ)],'shopping');
  else routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x,0,0),new THREE.Vector3(sh.x,0,approachZ)],'shopping');
@@ -254,14 +261,14 @@ function updateCustomers(dt){
     if(c.routeIndex>=c.route.length){
      if(c.afterWalk==='shopping'){c.state='shopping';c.timer=1.1+Math.random()*1.4}
      else if(c.afterWalk==='queue'){c.state='queue';if(!checkoutQueue.includes(c))checkoutQueue.push(c);sync()}
-     else if(c.afterWalk==='idle'){c.state='idle';c.timer=2+Math.random()*3;c.g.position.set(-10+Math.random()*2,0,9)}
+     else if(c.afterWalk==='idle'){c.state='idle';c.timer=2+Math.random()*3;c.g.position.set(-10+Math.random()*2,0,9);if(c.basketGoods)c.basketGoods.visible=false}
     }
    }else{const step=Math.min(dist,1.65*dt);c.g.position.x+=dx/dist*step;c.g.position.z+=dz/dist*step;c.g.rotation.y=Math.atan2(dx,dz)}
   }else if(c.state==='shopping'){
    c.timer-=dt;
    if(c.timer<=0){
     const sh=c.targetShelf,p=productById(sh.productId),available=shelfStocks[sh.n]||0;
-    if(p&&available>0){const qty=Math.min(available,1+Math.floor(Math.random()*3));shelfStocks[sh.n]-=qty;updateShelfVisual(sh);c.order=[{id:p.id,qty,price:p.price}];}
+    if(p&&available>0){const qty=Math.min(available,1+Math.floor(Math.random()*3));shelfStocks[sh.n]-=qty;updateShelfVisual(sh);c.order=[{id:p.id,qty,price:p.price}];if(c.basketGoods)c.basketGoods.visible=true;}
     beginCheckoutTrip(c);sync();
    }
   }else if(c.state==='queue'){
@@ -280,7 +287,7 @@ function processCheckout(automatic=false){
  for(const line of c.order){const p=productById(line.id);if(!p)continue;total+=line.qty*line.price;cost+=line.qty*p.cost;qty+=line.qty}
  if(qty===0){toast('الطلب فارغ؛ تم تجاوز العميل');c.state='idle';c.timer=1;sync();return}
  cash+=total;revenue+=total;daySales+=total;soldCost+=cost;unitsSold+=qty;customers++;
- salesHistory.unshift({label:'اليوم '+day+' · '+qty+' وحدات',total});salesHistory=salesHistory.slice(0,12);
+ salesHistory.unshift({label:'اليوم '+day+' · '+qty+' وحدات',total,items:c.order.map(line=>({id:line.id,qty:line.qty}))});salesHistory=salesHistory.slice(0,12);
  routeCustomer(c,[new THREE.Vector3(-8,0,0),new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,9)],'idle');
  sync();toast((automatic?'تمت خدمة العميل تلقائياً · ':'تم إتمام البيع · ')+money(total));
 }
