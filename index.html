@@ -241,14 +241,22 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js';
+import { Sky } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js';
 
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c8d0');scene.fog=new THREE.Fog('#b9c8d0',24,48);
+const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog('#c6d3d4',38,110);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,90);
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#game').appendChild(renderer.domElement);
+const sky=new Sky();sky.scale.setScalar(450000);scene.add(sky);
+sky.material.uniforms['turbidity'].value=7.5;
+sky.material.uniforms['rayleigh'].value=2.15;
+sky.material.uniforms['mieCoefficient'].value=.0042;
+sky.material.uniforms['mieDirectionalG'].value=.82;
+const skySun=new THREE.Vector3();skySun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(78),THREE.MathUtils.degToRad(205));
+sky.material.uniforms['sunPosition'].value.copy(skySun);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
 const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<760?768:1280,innerWidth<760?768:1280);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
 const rgbeLoader=new RGBELoader();
@@ -339,7 +347,7 @@ function makeRoom(){
 const exteriorObstacles=[];
 function makeBuilding(x,z,w,d,h,wallColor,accentColor){
  const g=group();
- exteriorObstacles.push({x,z,width:w,depth:d});const body=mat(wallColor,.93),accent=mat(accentColor,.82),glass=mat('#86a9b2',.2,.22),dark=mat('#40545a',.78);
+ const obstacle={x,z,width:w,depth:d};exteriorObstacles.push(obstacle);buildingSlots.push({group:g,obstacle});const body=mat(wallColor,.93),accent=mat(accentColor,.82),glass=mat('#86a9b2',.2,.22),dark=mat('#40545a',.78);
  box(g,w,h,d,body,0,h/2,0);
  box(g,w+.22,.22,d+.22,accent,0,h+.1,0);
  box(g,w,.32,.12,dark,0,.18,d/2+.04);
@@ -368,9 +376,10 @@ function makeBuilding(x,z,w,d,h,wallColor,accentColor){
  }
  g.position.set(x,0,z);scene.add(g);return g;
 }
+const treeSlots=[],streetLampSlots=[],buildingSlots=[];
 function makeTree(x,z,scale=1){
  const g=group();
- exteriorObstacles.push({x,z,radius:.78*scale});
+ exteriorObstacles.push({x,z,radius:1.05*scale});
  const bark=mat('#70513a',.96),leafA=mat('#426b43',.94),leafB=mat('#557b46',.94),leafC=mat('#759452',.96),leafD=mat('#8ba45f',.96);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.24*scale,2.65*scale,18),bark);
  trunk.position.y=1.32*scale;g.add(trunk);
@@ -400,15 +409,15 @@ function makeTree(x,z,scale=1){
   canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(sx*scale,sy*scale,sz*scale);g.add(canopy);
  });
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.52*scale,.62*scale,.2,24),mat('#9d927b'));base.position.y=.1*scale;g.add(base);
- g.position.set(x,0,z);scene.add(g);enableShadows(g);return g;
+ g.position.set(x,0,z);scene.add(g);enableShadows(g);treeSlots.push({group:g,x,z,scale});return g;
 }
 function makeStreetLamp(x,z){
- const g=group(),poleMat=mat('#4b5556',.38,.65);
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,5.3,10),poleMat);pole.position.y=2.65;g.add(pole);
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.05,8),poleMat);arm.position.set(.42,5.05,0);arm.rotation.z=Math.PI/2;g.add(arm);
- box(g,.55,.16,.32,mat('#e4dfc9',.35),.88,4.98,0);
+ const g=group(),poleMat=mat('#4b5556',.38,.65),modelRoot=group(g);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,5.3,10),poleMat);pole.position.y=2.65;modelRoot.add(pole);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.05,8),poleMat);arm.position.set(.42,5.05,0);arm.rotation.z=Math.PI/2;modelRoot.add(arm);
+ box(modelRoot,.55,.16,.32,mat('#e4dfc9',.35),.88,4.98,0);
  const bulb=new THREE.PointLight('#f7e7c6',.45,11);bulb.position.set(.8,4.8,0);g.add(bulb);
- g.position.set(x,0,z);scene.add(g);
+ g.position.set(x,0,z);scene.add(g);streetLampSlots.push({group:g,modelRoot,x,z});
 }
 function makeCar(x,z,color,speed){
  const g=group(),bodyMat=mat(color,.32,.24),glass=mat('#6e8d98',.16,.3),rubber=mat('#202729',.9),rim=mat('#b7bcb8',.32,.72),chrome=mat('#c3c7bd',.28,.75),lamp=mat('#fff0cd',.22);
@@ -503,7 +512,7 @@ const PRODUCT_DEFS=[
 const products=PRODUCT_DEFS.map(p=>({...p}));
 const marketPriceDate='2027-01-01';
 const BUILD_DEFS={
- shelf:{name:'رف معدني',cost:85,width:2.25,depth:1.05,height:2.15},
+ shelf:{name:'رف معدني',cost:85,width:2.0,depth:.7,height:1.77},
  cooler:{name:'ثلاجة عرض',cost:145,width:1.45,depth:1.05,height:2.05},
  register:{name:'جهاز كاشير',cost:95,width:.72,depth:.58,height:.8}
 };
@@ -523,6 +532,15 @@ function labelTexture(product,kind){
 const productTextures=new Map();
 function productMaterial(p){if(!productTextures.has(p.id))productTextures.set(p.id,new THREE.MeshStandardMaterial({map:labelTexture(p),roughness:.55}));return productTextures.get(p.id)}
 const loadedProductAssets=new Map();
+const loadedWorldAssets=new Map();
+const worldAssetURLs={
+ shelf:'https://mint.gg/examples/library-imports/industrial-metal-shelving-unit.glb',
+ tree:'https://mint.gg/examples/library-imports/tulip-tree.glb',
+ car:'https://mint.gg/examples/library-imports/realistic-modern-car.glb',
+ lamp:'https://mint.gg/examples/library-imports/modern-led-street-light.glb',
+ storefront:'https://mint.gg/examples/library-imports/downtown-storefront-row.glb'
+};
+
 const PRODUCT_ASSETS={
  apple:{url:'https://mint.gg/examples/library-imports/ripe-red-apple.glb',height:.18},
  milk:{url:'https://mint.gg/examples/library-imports/milk-carton.glb',height:.29}
@@ -642,9 +660,22 @@ function makeRegister(){
  const light=new THREE.PointLight('#e85e52',.35,1);light.position.set(-.05,.18,.2);g.add(light);
  return g;
 }
+function fitExternalModel(source,targetHeight){
+ const model=source.clone(true);
+ const initial=new THREE.Box3().setFromObject(model),initialSize=initial.getSize(new THREE.Vector3());
+ const factor=targetHeight/Math.max(.001,initialSize.y);
+ model.scale.setScalar(factor);
+ const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
+ model.position.set(-center.x,-bounds.min.y,-center.z);
+ enableShadows(model);
+ return {model,width:initialSize.x*factor,depth:initialSize.z*factor,height:initialSize.y*factor};
+}
 function makeFurnitureVisual(type,ghost){
  const g=group();let width,depth,height;
- if(type==='shelf'){
+ if(type==='shelf'&&loadedWorldAssets.has('shelf')){
+  const fitted=fitExternalModel(loadedWorldAssets.get('shelf'),1.77);
+  g.add(fitted.model);width=fitted.width;depth=fitted.depth;height=fitted.height;
+ }else if(type==='shelf'){
   width=BUILD_DEFS.shelf.width;depth=BUILD_DEFS.shelf.depth;height=BUILD_DEFS.shelf.height;
   const steel=mat('#657177',.38,.72),deck=mat('#a7aaa4',.62,.25),back=mat('#7f8987',.72),edge=mat('#59676a',.4,.62);
   for(const x of [-width/2+.065,width/2-.065]){
@@ -787,7 +818,7 @@ function updateShelf(f){
  else f.productModels=[];
  const p=productById(f.productId);if(!p||!f.stock){updatePriceTag(f);return}
  const capacity=12,display=Math.min(f.stock,capacity),positions=[];
- for(let level=0;level<3;level++)for(let col=0;col<4;col++)positions.push({x:-.78+col*.52,y:.38+level*.57,z:(f.depth||1)/2-.28});
+ for(let level=0;level<3;level++)for(let col=0;col<4;col++)positions.push({x:-.7+col*.46,y:.31+level*.48,z:(f.depth||1)/2-.12});
  for(let i=0;i<display;i++){
   const item=makeProduct(p),pos=positions[i];item.position.set(pos.x,pos.y,pos.z);f.group.add(item);f.productModels.push(item);
  }
