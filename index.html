@@ -222,9 +222,14 @@ function makeProduct(p){
   const top=new THREE.Mesh(new THREE.ConeGeometry(.17,.13,4),mat(p.color));top.position.y=.46;top.rotation.y=Math.PI/4;g.add(top);
   box(g,.3,.035,.24,cap,0,.36,0);
  }else if(p.type==='apple'){
-  const fruit=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),mat(p.color,.38));fruit.scale.set(1,.94,.9);fruit.position.y=.17;g.add(fruit);
-  const stem=box(g,.025,.09,.025,mat('#735239'),0,.34,0);stem.rotation.z=.25;
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),mat(p.accent));leaf.scale.set(1.7,.25,.7);leaf.position.set(.06,.34,0);g.add(leaf);
+  box(g,.44,.12,.34,mat('#a47a4d'),0,.07,0);
+  const positions=[[-.11,.2,-.07],[.11,.2,-.07],[-.11,.2,.09],[.11,.2,.09]];
+  positions.forEach((pos,i)=>{
+   const fruit=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),mat(i%2?p.color:'#c85a48',.38));fruit.scale.set(1,.96,.92);fruit.position.set(pos[0],pos[1],pos[2]);g.add(fruit);
+   const stem=box(g,.018,.06,.018,mat('#735239'),pos[0],pos[1]+.115,pos[2]);stem.rotation.z=.2;
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(.04,9,7),mat(p.accent));leaf.scale.set(1.6,.25,.65);leaf.position.set(pos[0]+.035,pos[1]+.13,pos[2]);g.add(leaf);
+  });
+  const net=new THREE.Mesh(new THREE.CylinderGeometry(.24,.22,.34,14,1,true),new THREE.MeshStandardMaterial({color:'#d9d3c2',transparent:true,opacity:.16,wireframe:true}));net.position.y=.2;g.add(net);
  }else if(p.type==='bag'){
   const sack=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.23,5,12),mat('#e6dbc1'));sack.scale.set(1,.94,.72);sack.position.y=.25;g.add(sack);
   const front=new THREE.Mesh(new THREE.PlaneGeometry(.23,.22),packageMat);front.position.set(0,.25,.108);g.add(front);
