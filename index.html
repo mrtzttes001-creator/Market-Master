@@ -154,32 +154,52 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
  .build-controls{bottom:10px}
 }
 
+
+/* final compact gameplay HUD */
+.topbar{top:max(7px,env(safe-area-inset-top));left:10px;right:10px;justify-content:space-between;pointer-events:none}
+.topbar .stats,.topbar .top-actions{pointer-events:auto}
+.topbar .stats{flex:0 1 auto;overflow:visible;gap:6px}
+.topbar .stat{background:#263d46e8;color:#fff;border:1px solid #a6b4a8;border-radius:9px;padding:7px 11px;font-size:12px}
+.topbar .stat b{font-size:13px}
+.top-actions{padding:0;background:transparent;border:0;box-shadow:none}
+.top-actions button{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border-radius:10px;background:#eef0e8;color:#35463e;border:1px solid #aab4a8;font-size:22px;font-weight:800;box-shadow:0 2px 7px #172a302b}
+.game-menu{top:58px;right:10px;width:min(300px,calc(100vw - 20px));background:#edf0e8;border:1px solid #b9c4b6}
+.menu-grid{grid-template-columns:1fr 1fr}
+.menu-grid button{background:#dfe7dc;border-color:#b8c6b5;color:#30473b;font-weight:700}
+.menu-grid button.primary{background:#68836c;color:white}
+.menu-head button{background:#dfe7dc;color:#30473b}
+@media(max-width:760px){
+ .topbar{left:7px;right:7px}
+ .topbar .stat{padding:6px 9px;font-size:10px}
+ .topbar .stat b{font-size:11px}
+ .top-actions button{width:38px;min-width:38px;height:38px;min-height:38px}
+ .game-menu{top:51px;right:7px;width:min(270px,calc(100vw - 14px))}
+}
+
 </style>
 </head>
 <body>
 <div id="game"></div>
 <header class="topbar">
- <div class="brand">MARKET MASTER</div>
  <div class="stats">
   <div class="stat">الرصيد <b id="cash">450.00 د.أ</b></div>
-  <div class="stat">اليوم <b id="day">1</b></div>
-  <div class="stat">المبيعات <b id="daySales">0.00 د.أ</b></div>
+  <div class="stat compact-day">اليوم <b id="day">1</b></div>
  </div>
  <div class="top-actions">
-  <button id="viewBtn" title="تغيير المنظور">المنظور</button>
-  <button id="characterBtn" title="إظهار أو إخفاء الشخصية">الشخصية</button>
-  <button id="fullscreenBtn" title="ملء الشاشة">ملء الشاشة</button>
-  <button id="menuBtn" title="القائمة">القائمة</button>
+  <button id="menuBtn" title="القائمة">☰</button>
  </div>
 </header>
 <div class="game-menu" id="gameMenu">
- <div class="menu-head"><b>إدارة المتجر</b><button id="closeMenu">إغلاق</button></div>
+ <div class="menu-head"><b>إدارة اللعبة</b><button id="closeMenu">إغلاق</button></div>
  <div class="menu-grid">
-  <button data-panel="build">الأثاث والبناء</button>
-  <button data-panel="suppliers">الموردون</button>
-  <button data-panel="inventory">المنتجات والأسعار</button>
+  <button id="viewBtn">تبديل المنظور</button>
+  <button id="characterBtn">إظهار الشخصية</button>
+  <button id="fullscreenBtn">ملء الشاشة</button>
+  <button data-panel="build">البناء والأثاث</button>
+  <button data-panel="suppliers">شراء المنتجات</button>
+  <button data-panel="inventory">المخزون والأسعار</button>
   <button data-panel="cashier">الكاشير</button>
-  <button data-panel="finance">المالية</button>
+  <button data-panel="finance">التقارير المالية</button>
   <button id="storeToggle" class="primary">افتتاح المتجر</button>
  </div>
 </div>
@@ -936,7 +956,7 @@ function updatePlacementPointer(e){
 function rotatePlacement(){if(!placement||placement.type==='register')return;placement.rotation=(placement.rotation+Math.PI/2)%(Math.PI*2);placement.group.rotation.y=placement.rotation;checkPlacement()}
 $('#confirmPlace').onclick=confirmPlacement;$('#cancelPlace').onclick=cancelPlacement;$('#rotateBtn').onclick=rotatePlacement;
 $('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');
-$('#characterBtn').onclick=()=>{if(view==='first'){showCharacter=true;setView('third')}else{showCharacter=!showCharacter;setView(view)}state.showCharacter=showCharacter;save()};
+$('#characterBtn').onclick=()=>{if(view==='first'){showCharacter=true;setView('third')}else{showCharacter=!showCharacter;setView(view)}state.showCharacter=showCharacter;save();$('#gameMenu').classList.remove('open')};
 $('#storeToggle').onclick=()=>{openStore();$('#gameMenu').classList.remove('open')};
 $('#menuBtn').onclick=()=>$('#gameMenu').classList.toggle('open');
 $('#closeMenu').onclick=()=>$('#gameMenu').classList.remove('open');
@@ -1000,7 +1020,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  }
  if(!cameraDrag||e.pointerId!==cameraPointer)return;
  const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};
- yaw-=dx*.0145;pitch=clamp(pitch-dy*.0105,-1.0,1.08);
+ yaw-=dx*.0175;pitch=clamp(pitch-dy*.013,-1.0,1.08);
 });
 function releaseCameraPointer(e){
  cameraTouches.delete(e.pointerId);
@@ -1020,7 +1040,7 @@ function animate(now){
   if(len>.02){
    ix/=Math.max(1,len);iz/=Math.max(1,len);
    const c=Math.cos(yaw),sn=Math.sin(yaw),speed=4.7*(sprint?1.55:1);
-   const dx=(ix*c+iz*sn)*speed*dt,dz=(-ix*sn+iz*c)*speed*dt;
+   const dx=-(ix*c+iz*sn)*speed*dt,dz=(ix*sn-iz*c)*speed*dt;
    const nx=player.position.x+dx,nz=player.position.z+dz;
    if(!isBlocked(nx,player.position.z))player.position.x=nx;
    if(!isBlocked(player.position.x,nz))player.position.z=nz;
