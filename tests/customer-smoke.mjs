@@ -55,6 +55,7 @@ const exteriorObstacles = [
 
 const api = new Function("THREE", "fixtures", "exteriorObstacles", `
   const GRID = .5, GRID_MIN_Z = -14, GRID_MAX_Z = 110;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   ${fixtureFns}
   return { buildCustomerRoute, shelfApproachCandidates };
 `)(THREE, fixtures, exteriorObstacles);
