@@ -253,7 +253,7 @@ function makeTable(){
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.32),new THREE.MeshBasicMaterial({map:canvasSign('طاولة العمل','CHECKOUT AREA')}));
  sign.position.set(0,1.35,.54);g.add(sign);
  g.position.set(x,0,z);scene.add(g);
- fixtures.push({id:1,type:'table',x,z,rotation:0,group:g,width:2.2,depth:1.15,height:1.18});
+ fixtures.push({id:1,type:'table',x,z,rotation:0,group:g,width:2.2,depth:1.15,height:1.145});
 }
 makeTable();
 function makeRegister(){
@@ -344,16 +344,21 @@ function cancelPlacement(){
  scene.remove(placement.group);placement.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()}});
  placement=null;$('#buildControls').style.display='none';$('#buildStatus').style.display='none';grid.visible=false;
 }
+function fixtureSize(f){
+ const swap=Math.abs(Math.sin(f.rotation||0))>.5;
+ return {width:swap?f.depth:f.width,depth:swap?f.width:f.depth};
+}
 function checkPlacement(){
  if(!placement)return false;
  let valid=true;
  if(placement.type==='register'){
   const t=getTable();valid=!!t&&!getRegister();
-  if(t){placement.x=t.x+.22;placement.z=t.z;placement.group.position.set(placement.x,t.height+.05,placement.z)}
+  if(t){placement.x=t.x+.22;placement.z=t.z;placement.group.position.set(placement.x,t.height-.025,placement.z)}
  }else{
   const x=placement.x,z=placement.z;
-  valid=Math.abs(x)+placement.width/2<8.25&&Math.abs(z)+placement.depth/2<7.15;
-  if(fixtures.some(f=>f.type!=='register'&&Math.abs(x-f.x)<(placement.width+f.width)/2+.18&&Math.abs(z-f.z)<(placement.depth+f.depth)/2+.18))valid=false;
+  const swap=Math.abs(Math.sin(placement.rotation))>.5,placeW=swap?placement.depth:placement.width,placeD=swap?placement.width:placement.depth;
+  valid=Math.abs(x)+placeW/2<8.25&&Math.abs(z)+placeD/2<7.15;
+  if(fixtures.some(f=>{if(f.type==='register')return false;const d=fixtureSize(f);return Math.abs(x-f.x)<(placeW+d.width)/2+.18&&Math.abs(z-f.z)<(placeD+d.depth)/2+.18}))valid=false;
   placement.group.position.set(x,0,z);
  }
  placement.valid=valid;
@@ -370,7 +375,7 @@ function confirmPlacement(){
  scene.add(real.group);real.group.position.copy(placement.group.position);real.group.rotation.y=placement.rotation;
  const f={id:nextFixtureId++,type:placement.type,x:placement.x,z:placement.z,rotation:placement.rotation,group:real.group,width:real.width,depth:real.depth,height:real.height,productId:null,stock:0};
  fixtures.push(f);
- if(f.type==='register')f.group.position.set(f.x,getTable().height+.05,f.z);
+ if(f.type==='register')f.group.position.set(f.x,getTable().height-.025,f.z);
  if(f.type==='shelf'||f.type==='cooler'){f.slots=[];f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
  cancelPlacement();sync();notify('تم شراء '+def.name+' وتثبيته');
 }
@@ -548,8 +553,8 @@ function isBlocked(x,z,ignore){
  if(Math.abs(x)>8.35||Math.abs(z)>7.35)return true;
  for(const f of fixtures){
   if(f===ignore||f.type==='register')continue;
-  const dx=Math.abs(x-f.x),dz=Math.abs(z-f.z);
-  if(dx<(f.width||1)/2+.28&&dz<(f.depth||1)/2+.28)return true;
+  const size=fixtureSize(f),dx=Math.abs(x-f.x),dz=Math.abs(z-f.z);
+  if(dx<(size.width||1)/2+.28&&dz<(size.depth||1)/2+.28)return true;
  }
  return false;
 }
@@ -760,7 +765,7 @@ function restoreFixtures(){
   if(!BUILD_DEFS[data.type])continue;
   if(data.type==='register'&&!getTable())continue;
   const v=makeFurnitureVisual(data.type,false);scene.add(v.group);
-  v.group.position.set(data.x,data.type==='register'?getTable().height+.05:0,data.z);v.group.rotation.y=data.rotation||0;
+  v.group.position.set(data.x,data.type==='register'?getTable().height-.025:0,data.z);v.group.rotation.y=data.rotation||0;
   const f={...data,group:v.group,width:v.width,depth:v.depth,height:v.height,productId:data.productId||null,stock:Number(data.stock||0)};
   fixtures.push(f);nextFixtureId=Math.max(nextFixtureId,(Number(f.id)||1)+1);if(f.type==='shelf'||f.type==='cooler'){f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
  }
