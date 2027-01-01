@@ -1,10 +1,14 @@
-const CACHE_NAME = 'market-master-v9';
+const CACHE_NAME = 'market-master-v10';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js'
 ];
 
 self.addEventListener('install', event => {
