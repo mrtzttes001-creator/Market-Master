@@ -386,7 +386,8 @@ function updatePriceTag(f){
  x.fillStyle='#20394c';x.textAlign='center';x.direction='rtl';x.font='bold 24px system-ui';x.fillText(p?p.name:'بدون منتج',160,39);
  x.font='bold 31px system-ui';x.fillStyle='#9c3f31';x.fillText(txt,160,80);
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
- f.priceTag.children[0].material.map=tex;f.priceTag.children[0].material.needsUpdate=true;
+ const material=f.priceTag.children[0].material;if(material.map)material.map.dispose();
+ material.map=tex;material.needsUpdate=true;
 }
 function makePriceTag(f){const holder=group();const plane=new THREE.Mesh(new THREE.PlaneGeometry(.85,.28),new THREE.MeshBasicMaterial({color:'#fff4d8'}));holder.add(plane);holder.position.set(0,.12,(f.depth||1)/2+.05);return holder}
 function updateShelf(f){
@@ -579,11 +580,11 @@ function shelfApproach(f){
  return {x:f.x+v.x*((f.depth||1)/2+1),z:f.z+v.z*((f.depth||1)/2+1)};
 }
 function registerApproach(){
- const r=getRegister();if(!r)return {x:-4.1,z:-.2};
- return {x:r.x+1,z:r.z+1.15};
+ const t=getTable();if(!t)return {x:-4.1,z:-.2};
+ return {x:t.x,z:t.z+1.75};
 }
 function spawnCustomer(){
- const available=getShelves().filter(f=>f.productId&&f.stock>0);
+ const available=getShelves().filter(f=>{const p=productById(f.productId);return p&&f.stock>0&&p.price<=p.reference*1.65});
  if(!state.storeOpen||!available.length||!getRegister()||customers.length>=4)return;
  const c=makeShopper();customers.push(c);
  const target=available[Math.floor(Math.random()*available.length)];
@@ -603,7 +604,8 @@ function updateCustomers(dt){
   }else if(c.state==='shopping'){
    c.timer-=dt;if(c.timer<=0){
     const f=c.target,p=productById(f.productId);
-    if(f&&p&&f.stock>0){
+    if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
+     if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:7},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
      f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];updateShelf(f);
      c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');
@@ -735,7 +737,7 @@ function restoreFixtures(){
   const v=makeFurnitureVisual(data.type,false);scene.add(v.group);
   v.group.position.set(data.x,data.type==='register'?getTable().height+.05:0,data.z);v.group.rotation.y=data.rotation||0;
   const f={...data,group:v.group,width:v.width,depth:v.depth,height:v.height,productId:data.productId||null,stock:Number(data.stock||0)};
-  fixtures.push(f);if(f.type==='shelf'||f.type==='cooler'){f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
+  fixtures.push(f);nextFixtureId=Math.max(nextFixtureId,(Number(f.id)||1)+1);if(f.type==='shelf'||f.type==='cooler'){f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
  }
 }
 function persistFixtures(){
