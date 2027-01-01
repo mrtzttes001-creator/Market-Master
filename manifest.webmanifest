@@ -1,0 +1,21 @@
+{
+  "name": "Market Master — محاكي إدارة المتاجر",
+  "short_name": "Market Master",
+  "description": "لعبة محاكاة إدارة متجر ثلاثية الأبعاد",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#14263a",
+  "theme_color": "#14263a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
