@@ -535,6 +535,7 @@ const productTextures=new Map();
 function productMaterial(p){if(!productTextures.has(p.id))productTextures.set(p.id,new THREE.MeshStandardMaterial({map:labelTexture(p),roughness:.55}));return productTextures.get(p.id)}
 const loadedProductAssets=new Map();
 const loadedWorldAssets=new Map();
+const loadedWorldClips=new Map();
 const worldAssetURLs={
  shelf:'https://mint.gg/examples/library-imports/industrial-metal-shelving-unit.glb',
  tree:'https://mint.gg/examples/library-imports/tulip-tree.glb',
@@ -572,8 +573,8 @@ const WORLD_ASSETS={
  car:{url:'https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922'},
  lamp:{url:'https://mint.gg/free-3d-models/download/modern-led-street-light.glb'},
  register:{url:'https://cdn.mint.gg/owned-artifacts/878489d1c2169d2fa4ac794e6005d7ccd695c23445d125c43054c2a29a7d658f'},
- humanMale:{url:'https://mint.gg/free-3d-models/download/realistic-human.glb'},
- humanFemale:{url:'https://mint.gg/free-3d-models/download/realistic-woman.glb'},
+ humanMale:{url:'https://tevy.dev/models/casual-walker/v1/lod1.glb'},
+ humanFemale:{url:'https://tevy.dev/models/hiker/v1/lod1.glb'},
  storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'},
 };
 function clearGeneratedGroup(root,dispose=true){
@@ -621,7 +622,7 @@ function upgradeHumanModel(h,source,clips=[]){
 function loadRealWorldModels(){
  Object.entries(WORLD_ASSETS).forEach(([id,asset])=>{
   productLoader.load(asset.url,gltf=>{
-   loadedWorldAssets.set(id,gltf.scene);
+   loadedWorldAssets.set(id,gltf.scene);loadedWorldClips.set(id,gltf.animations||[]);
    if(id==='shelf'){
     fixtures.filter(f=>f.type==='shelf').forEach(f=>{
      const old=f.group,place=old.position.clone(),rotation=old.rotation.y;
@@ -641,11 +642,11 @@ function loadRealWorldModels(){
     fixtures.filter(f=>f.type==='register').forEach(f=>replaceWorldModel(f.group,gltf.scene,.42));
    }
    if(id==='humanMale'||id==='humanFemale'){
-    if(id==='humanMale')upgradeHumanModel(avatar,gltf.scene,[]);
-    const gender=id==='humanFemale'?'female':'male';
-    streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,[]));
-    customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
-    customerPool.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
+    const clips=gltf.animations||[],gender=id==='humanFemale'?'female':'male';
+    if(id==='humanMale')upgradeHumanModel(avatar,gltf.scene,clips);
+    streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,clips));
+    customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
+    customerPool.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
    }
    if(id==='car'){
     exteriorCars.forEach(car=>{
@@ -1146,7 +1147,7 @@ function makeShopper(){
  const gender=Math.random()<.38?'female':'male';
  const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()*2-1)*1.35,0,10.9+Math.random()*.45);
  const humanAsset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
- if(humanAsset)upgradeHumanModel(h,humanAsset,[]);
+ if(humanAsset)upgradeHumanModel(h,humanAsset,loadedWorldClips.get(gender==='female'?'humanFemale':'humanMale')||[]);
  const basket=group(h.root);basket.position.set(.37,.73,.06);
  const basketMat=mat('#526d7d',.58,.22);
  box(basket,.34,.2,.25,basketMat,0,0,0);
@@ -1248,7 +1249,7 @@ function updateCustomers(dt){
    const dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
    if(dist<.12){c.routeIndex++;if(c.routeIndex>=c.route.length)finishCustomerRoute(c)}
    else{
-    const step=Math.min(dist,3.15*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
+    const step=Math.min(dist,2.05*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
      const heading=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(heading-c.root.rotation.y),Math.cos(heading-c.root.rotation.y));c.root.rotation.y+=turn*Math.min(1,dt*9);
    }
   }else if(c.state==='stuck'){
