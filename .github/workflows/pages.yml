@@ -27,6 +27,19 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Validate game JavaScript and manifest
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | node --check --input-type=module
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">\\s*(.*?)\\s*</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one module script, found {len(scripts)}")
+          print(scripts[0])
+          PY
+          python3 -m json.tool manifest.webmanifest >/dev/null
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
