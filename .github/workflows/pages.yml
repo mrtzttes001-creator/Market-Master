@@ -40,6 +40,23 @@ jobs:
           print(scripts[0])
           PY
           python3 -m json.tool manifest.webmanifest >/dev/null
+      - name: Check external GLB and HDR asset endpoints
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 - <<'PY' > /tmp/market-master-assets.txt
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          urls = sorted(set(re.findall(r"https?://[^'\\"]+\\.(?:glb|hdr)(?:\\?[^'\\"]*)?", html)))
+          for url in urls:
+              print(url)
+          PY
+          while IFS= read -r url; do
+            [ -n "$url" ] || continue
+            status=$(curl -sSIL -L --max-time 15 -o /dev/null -w '%{http_code}' "$url" || true)
+            echo "$status $url"
+          done < /tmp/market-master-assets.txt
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
