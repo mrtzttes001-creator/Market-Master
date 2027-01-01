@@ -534,6 +534,7 @@ const productTextures=new Map();
 function productMaterial(p){if(!productTextures.has(p.id))productTextures.set(p.id,new THREE.MeshStandardMaterial({map:labelTexture(p),roughness:.55}));return productTextures.get(p.id)}
 const loadedProductAssets=new Map();
 const loadedWorldAssets=new Map();
+const loadedWorldAnimations=new Map();
 const worldAssetURLs={
  shelf:'https://mint.gg/examples/library-imports/industrial-metal-shelving-unit.glb',
  tree:'https://mint.gg/examples/library-imports/tulip-tree.glb',
@@ -580,7 +581,8 @@ const WORLD_ASSETS={
  humanMale:{url:'https://mint.gg/free-3d-models/download/realistic-human.glb'},
  humanFemale:{url:'https://mint.gg/free-3d-models/download/realistic-woman.glb'},
  humanAnimated:{url:'https://mint.gg/api/moving-packs/free/realistic-human'},
- storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'}
+ storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'},
+ humanAnimated:{url:'https://mint.gg/api/moving-packs/free/realistic-human'}
 };
 function clearGeneratedGroup(root){
  const children=[...root.children];
@@ -648,10 +650,15 @@ function loadRealWorldModels(){
     fixtures.filter(f=>f.type==='register').forEach(f=>replaceWorldModel(f.group,gltf.scene,.42));
    }
    if(id==='humanMale'||id==='humanFemale'){
-    streetPedestrians.forEach((ped,i)=>{
-     const gender=ped.gender||'male',asset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
-     if(asset)replaceWorldModel(ped.human.root,asset,1.76);
-    });
+    const gender=id==='humanFemale'?'female':'male';
+    streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,[]));
+    customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
+   }
+   if(id==='humanAnimated'){
+    const clips=gltf.animations||[];loadedWorldAnimations.set(id,clips);
+    upgradeHumanModel(avatar,gltf.scene,clips);
+    streetPedestrians.forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,clips));
+    customers.forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
    }
    if(id==='car'){
     exteriorCars.forEach(car=>{
@@ -1117,6 +1124,19 @@ function animateHuman(h,amount,time){
  h.leftLeg.pivot.rotation.x=-swing;h.rightLeg.pivot.rotation.x=swing;
  h.leftArm.lower.rotation.x=-.12;h.rightArm.lower.rotation.x=-.12;
 }
+function driveHuman(h,moving,dt,time){
+ if(h.mixer){
+  const next=moving?(h.walkAction||null):(h.idleAction||null);
+  if(next&&next!==h.currentAction){
+   h.currentAction?.fadeOut(.16);next.reset().fadeIn(.16).play();h.currentAction=next;
+  }
+  if(h.walkAction)h.walkAction.setEffectiveTimeScale(moving?1:0);
+  h.mixer.update(dt);
+ }else if(h.importedStatic){
+  h.root.position.y=moving?Math.abs(Math.sin(time*9))*.024:0;
+ }else animateHuman(h,moving?1:0,time);
+}
+
 const cameraPivot=new THREE.Vector3();
 function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور ثالث':'منظور أول';$('#characterBtn').textContent=v==='first'?'إظهار الشخصية':(showCharacter?'إخفاء الشخصية':'إظهار الشخصية');$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v==='third'&&showCharacter;}
 setView(view);
@@ -1125,8 +1145,10 @@ function makeShopper(){
  const p=palettes[Math.floor(Math.random()*palettes.length)];
  const gender=Math.random()<.38?'female':'male';
  const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
+ const animatedAsset=loadedWorldAssets.get('humanAnimated');
  const humanAsset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
- if(humanAsset)replaceWorldModel(h.root,humanAsset,1.76);
+ if(animatedAsset)upgradeHumanModel(h,animatedAsset,loadedWorldAnimations.get('humanAnimated')||[]);
+ else if(humanAsset)upgradeHumanModel(h,humanAsset,[]);
  const basket=group(h.root);basket.position.set(.37,.73,.06);
  const basketMat=mat('#526d7d',.58,.22);
  box(basket,.34,.2,.25,basketMat,0,0,0);
@@ -1196,7 +1218,7 @@ function updateCustomers(dt){
    const dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
    if(dist<.12){c.routeIndex++;if(c.routeIndex>=c.route.length)finishCustomerRoute(c)}
    else{
-    const step=Math.min(dist,2.35*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;c.root.rotation.y=Math.atan2(dx,dz);animateHuman(c.human,1,animTime+i);
+    const step=Math.min(dist,2.35*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;c.root.rotation.y=Math.atan2(dx,dz);
    }
   }else if(c.state==='shopping'){
    c.timer-=dt;if(c.timer<=0){
@@ -1215,6 +1237,7 @@ function updateCustomers(dt){
   }else if(c.state==='leaving'){
    c.timer-=dt;if(c.timer<=0){scene.remove(c.root);customers.splice(i,1)}
   }
+  driveHuman(c.human,c.state==='walking',dt,animTime+i);
  }
  if(state.staff>0&&checkoutQueue.length){cashierClock+=dt;if(cashierClock>=3.2){cashierClock=0;processCheckout(true)}}
  if(state.storeOpen){spawnClock+=dt;if(spawnClock>8.5){spawnClock=0;spawnCustomer()}}
@@ -1365,8 +1388,9 @@ function animate(now){
    const nx=player.position.x+dx,nz=player.position.z+dz;
    if(!isBlocked(nx,player.position.z))player.position.x=nx;
    if(!isBlocked(player.position.x,nz))player.position.z=nz;
-   player.rotation.y=Math.atan2(dx,dz);animateHuman(avatar,1,animTime);
-  }else animateHuman(avatar,0,animTime);
+   player.rotation.y=Math.atan2(dx,dz);
+  }
+  driveHuman(avatar,len>.02,dt,animTime);
  }
  if(view==='first'){
   camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw+Math.PI,0);
@@ -1381,7 +1405,7 @@ function animate(now){
   p.human.root.position.x=p.baseX+travel;
   p.human.root.position.z=p.baseZ+Math.sin(animTime*.2+p.phase)*.12;
   p.human.root.rotation.y=Math.cos(animTime*.28*p.speed*3+p.phase)>=0?Math.PI/2:-Math.PI/2;
-  animateHuman(p.human,.28,animTime+p.phase);
+  driveHuman(p.human,true,dt,animTime+p.phase);
  });
  exteriorCars.forEach(car=>{
   car.group.position.x+=car.speed*dt;
