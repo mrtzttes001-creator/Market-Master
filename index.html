@@ -825,7 +825,7 @@ function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v5';
 let state={cash:450,bank:0,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},prices:{},storeOpen:false,history:[]};
-let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,showCharacter=state.showCharacter!==false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
+let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.08,cameraDistance=3.45,sprint=false,showCharacter=state.showCharacter!==false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0;if(state.prices&&state.prices[p.id]!==undefined)p.price=Number(state.prices[p.id])}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
@@ -990,7 +990,7 @@ function renderPanel(name){
    html+='<div class="field"><label>طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقداً</option><option value="card">بطاقة بنكية</option></select></div><button id="checkoutNow" class="primary">مسح المنتجات وإتمام البيع</button>';
   }else html+='<div class="notice">لا يوجد عميل جاهز للدفع حالياً. افتح المتجر بعد وضع المنتجات على الرفوف وتركيب جهاز الكاشير.</div>';
   html+='<div class="row"><span>جهاز الكاشير</span><b>'+(getRegister()?'مثبّت':'غير موجود')+'</b></div><div class="row"><span>موظف كاشير</span><b>'+state.staff+'</b></div>';
-  if(!state.staff)html+='<div class="panel-actions"><button id="hireCashier">توظيف كاشير · 40 د.أ</button></div>';
+  if(!state.staff)html+='<div class="notice">الدفع الذاتي يعمل تلقائياً؛ توظيف كاشير يسرّع معالجة الطابور.</div><div class="panel-actions"><button id="hireCashier">توظيف كاشير · 40 د.أ</button></div>';
  }else if(name==='finance'){
   const gross=state.revenue-state.soldCost,net=gross-state.expenses;
   html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(state.cash)+'</strong></div><div class="card"><small>رصيد البنك</small><strong>'+money(state.bank||0)+'</strong></div><div class="card"><small>الإيرادات</small><strong>'+money(state.revenue)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(state.soldCost)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>المصروفات</small><strong>'+money(state.expenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong>'+money(net)+'</strong></div></div>';
@@ -1032,9 +1032,8 @@ function nextDay(){
 }
 function openStore(){
  if(state.storeOpen){state.storeOpen=false;sync();notify('تم إغلاق المتجر');return}
- if(!getRegister()){notify('اشترِ جهاز الكاشير وضعه على طاولة العمل أولاً');return}
- if(!getShelves().some(f=>f.productId&&f.stock>0)){notify('ضع منتجات على رف واحد على الأقل قبل الافتتاح');return}
- state.storeOpen=true;spawnClock=8.5;sync();notify('تم افتتاح المتجر · وصل أول زبون إلى المدخل');
+ if(!getShelves().some(f=>f.productId&&f.stock>0)){notify('ضع منتجاً واحداً على الأقل على الرف ثم افتح المتجر');return}
+ state.storeOpen=true;spawnClock=2.3;sync();notify('افتُتح المتجر · بدأ استقبال العملاء والدفع الذاتي');
 }
 function makeHuman(clothing,skinColor,hairColor){
  const root=group();
@@ -1101,13 +1100,13 @@ function makeStreetPedestrians(){
  const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,24.2]];
  spots.forEach(([x,z],i)=>{
   const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);enableShadows(human.root);human.root.position.set(x,0,z);
-  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?.98:1.05,direction:i%2?-1:1});
+  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?1.85:2.0,direction:i%2?-1:1});
  });
 }
 makeStreetPedestrians();
 const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);enableShadows(avatar.root);avatar.root.position.set(0,0,4);
 const player=avatar.root;
-if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Number(state.playerPosition.cameraDistance??5),3.2,7.5);view=state.playerPosition.view==='first'?'first':'third'}
+if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Math.min(Number(state.playerPosition.cameraDistance??3.45),4.2),2.65,4.8);view=state.playerPosition.view==='first'?'first':'third'}
 let animTime=0;
 function animateHuman(h,amount,time){
  const swing=Math.sin(time*10)*amount;
@@ -1117,11 +1116,11 @@ function animateHuman(h,amount,time){
 }
 function driveHuman(h,moving,dt,time){
  if(h.mixer){
-  const next=moving?(h.walkAction||null):(h.idleAction||null);
+  const next=moving?(h.walkAction||h.idleAction||null):(h.idleAction||h.walkAction||null);
   if(next&&next!==h.currentAction){
    h.currentAction?.fadeOut(.16);next.reset().fadeIn(.16).play();h.currentAction=next;
   }
-  if(h.walkAction)h.walkAction.setEffectiveTimeScale(moving?1:0);
+  if(h.walkAction)h.walkAction.setEffectiveTimeScale(moving?1.38:0);
   h.mixer.update(dt);
  }else if(h.importedStatic){
   const swing=Math.sin(time*8)*(moving?.42:.035);
@@ -1224,13 +1223,62 @@ function pathfind(start,target){
  if(anchor.distanceTo(exactTarget)>.08&&segmentClear(anchor,exactTarget))smooth.push(exactTarget);
  return smooth;
 }
+function shelfApproachCandidates(f){
+ const size=fixtureSize(f),nx=Math.sin(f.rotation||0),nz=Math.cos(f.rotation||0),sx=nz,sz=-nx;
+ const front=(size.depth||1)/2+.62,side=(size.width||1)/2+.62;
+ return [
+  {x:f.x+nx*front,z:f.z+nz*front},
+  {x:f.x-nx*front,z:f.z-nz*front},
+  {x:f.x+sx*side,z:f.z+sz*side},
+  {x:f.x-sx*side,z:f.z-sz*side}
+ ];
+}
+function appendCustomerSegment(route,from,to,force=false){
+ const distance=Math.hypot(to.x-from.x,to.z-from.z);
+ if(distance<.28)return true;
+ const points=pathfind(from,to);
+ if(points.length){route.push(...points);return true}
+ if(distance<.58)return true;
+ const a=new THREE.Vector3(from.x,0,from.z),b=new THREE.Vector3(to.x,0,to.z);
+ if(force||segmentClear(a,b)){route.push(b);return true}
+ return false;
+}
+function buildCustomerRoute(c,target,after){
+ const start={x:c.root.position.x,z:c.root.position.z};
+ const candidates=after==='shopping'&&c.target?shelfApproachCandidates(c.target):[target];
+ let best=null,bestCost=Infinity;
+ for(const destination of candidates){
+  const route=[];let cursor={...start},valid=true;
+  if(after==='shopping'&&start.z>8.55){
+   for(const gate of [{x:0,z:9.05},{x:0,z:7.05}]){
+    if(!appendCustomerSegment(route,cursor,gate,true)){valid=false;break}
+    cursor=gate;
+   }
+  }else if(after==='leave'&&start.z<8.55){
+   for(const gate of [{x:0,z:7.05},{x:0,z:9.05},{x:0,z:11.35}]){
+    if(!appendCustomerSegment(route,cursor,gate,true)){valid=false;break}
+    cursor=gate;
+   }
+  }
+  if(!valid)continue;
+  if(!(after==='leave'&&start.z<8.55)){
+   if(!appendCustomerSegment(route,cursor,destination,true))continue;
+  }
+  const cost=route.reduce((sum,p,i)=>sum+p.distanceTo(i?route[i-1]:new THREE.Vector3(start.x,0,start.z)),0);
+  if(cost<bestCost){best=route;bestCost=cost}
+ }
+ return best||[];
+}
 function moveCustomer(c,target,after){
- c.route=pathfind(c.root.position,target);c.routeIndex=0;c.after=after;c.state=c.route.length?'walking':(after==='leave'?'leaving':'stuck');
- if(!c.route.length)c.timer=after==='leave'?.8:1.2;
+ c.route=buildCustomerRoute(c,target,after);c.routeIndex=0;c.after=after;
+ if(c.route.length){c.state='walking';return}
+ if(after==='shopping'){c.state='shopping';c.timer=.75+Math.random()*.25}
+ else if(after==='queue'){finishCustomerRoute(c)}
+ else{c.state='leaving';c.timer=.65}
 }
 function shelfApproach(f){
  const v=new THREE.Vector3(Math.sin(f.rotation),0,Math.cos(f.rotation));
- return {x:f.x+v.x*((f.depth||1)/2+1),z:f.z+v.z*((f.depth||1)/2+1)};
+ return {x:f.x+v.x*((f.depth||1)/2+.62),z:f.z+v.z*((f.depth||1)/2+.62)};
 }
 function registerApproach(){
  const t=getTable();if(!t)return {x:-4.1,z:-.2};
@@ -1238,7 +1286,7 @@ function registerApproach(){
 }
 function spawnCustomer(){
  const available=getShelves().filter(f=>{const p=productById(f.productId);return p&&f.stock>0&&p.price<=p.reference*1.65});
- if(!state.storeOpen||!available.length||!getRegister()||customers.length>=4)return;
+ if(!state.storeOpen||!available.length||customers.length>=7)return;
  const c=makeShopper();customers.push(c);
  const target=available[Math.floor(Math.random()*available.length)];
  c.target=target;moveCustomer(c,shelfApproach(target),'shopping');
@@ -1247,37 +1295,56 @@ function updateCustomers(dt){
  for(let i=customers.length-1;i>=0;i--){
   const c=customers[i];
   if(c.state==='walking'){
-   const point=c.route[c.routeIndex];
-   if(!point){finishCustomerRoute(c);continue}
-   const dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
-   if(dist<.12){c.routeIndex++;if(c.routeIndex>=c.route.length)finishCustomerRoute(c)}
+   while(c.routeIndex<c.route.length){
+    const point=c.route[c.routeIndex],dist=Math.hypot(point.x-c.root.position.x,point.z-c.root.position.z);
+    if(dist>.18)break;
+    c.routeIndex++;
+   }
+   if(c.routeIndex>=c.route.length){finishCustomerRoute(c)}
    else{
-    const step=Math.min(dist,2.65*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
-     const heading=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(heading-c.root.rotation.y),Math.cos(heading-c.root.rotation.y));c.root.rotation.y+=turn*Math.min(1,dt*9);
+    const point=c.route[c.routeIndex],dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
+    const step=Math.min(dist,4.15*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
+    const heading=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(heading-c.root.rotation.y),Math.cos(heading-c.root.rotation.y));c.root.rotation.y+=turn*Math.min(1,dt*13);
    }
   }else if(c.state==='stuck'){
    c.timer-=dt;if(c.timer<=0){moveCustomer(c,{x:0,z:11.35},'leave')}
   }else if(c.state==='shopping'){
    c.timer-=dt;if(c.timer<=0){
-    const f=c.target,p=productById(f.productId);
+    const f=c.target,p=f?productById(f.productId):null;
     if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
-     if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:11.35},'leave');continue}
+     if(p.price>p.reference*1.35&&Math.random()<.25){moveCustomer(c,{x:0,z:11.35},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
-     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];if(c.basketGoods){c.basketGoods.clear();for(let item=0;item<qty;item++){const sample=makeProduct(p);sample.scale.setScalar(.25);sample.position.set((item%2)*.11-.055,.02,Math.floor(item/2)*.08-.03);c.basketGoods.add(sample)}c.basketGoods.visible=true}updateShelf(f);
-     c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');sync();
-    }else{moveCustomer(c,{x:0,z:11.35},'leave')}
+     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];
+     if(c.basketGoods){
+      c.basketGoods.clear();
+      for(let item=0;item<qty;item++){const sample=makeProduct(p);sample.scale.setScalar(.25);sample.position.set((item%2)*.11-.055,.02,Math.floor(item/2)*.08-.03);c.basketGoods.add(sample)}
+      c.basketGoods.visible=true;
+     }
+     updateShelf(f);moveCustomer(c,registerApproach(),'queue');sync();
+    }else moveCustomer(c,{x:0,z:11.35},'leave');
    }
   }else if(c.state==='queue'){
-   const index=checkoutQueue.indexOf(c);const pos=queuePosition(Math.max(0,index));
-   c.root.position.x=THREE.MathUtils.lerp(c.root.position.x,pos.x,.11);
-   c.root.position.z=THREE.MathUtils.lerp(c.root.position.z,pos.z,.11);
+   const index=checkoutQueue.indexOf(c),pos=queuePosition(Math.max(0,index)),blend=Math.min(1,dt*7);
+   c.root.position.x=THREE.MathUtils.lerp(c.root.position.x,pos.x,blend);
+   c.root.position.z=THREE.MathUtils.lerp(c.root.position.z,pos.z,blend);
   }else if(c.state==='leaving'){
-   c.timer-=dt;if(c.timer<=0){scene.remove(c.root);c.root.visible=false;c.basketGoods.clear();c.basketGoods.visible=false;c.order=[];c.route=[];c.target=null;customers.splice(i,1);if(customerPool.length<4)customerPool.push(c)}
+   c.timer-=dt;
+   if(c.timer<=0){
+    scene.remove(c.root);c.root.visible=false;c.basketGoods.clear();c.basketGoods.visible=false;c.order=[];c.route=[];c.target=null;
+    customers.splice(i,1);if(customerPool.length<8)customerPool.push(c);
+   }
   }
   driveHuman(c.human,c.state==='walking',dt,animTime+i);
  }
- if(state.staff>0&&checkoutQueue.length){cashierClock+=dt;if(cashierClock>=3.2){cashierClock=0;processCheckout(true)}}
- if(state.storeOpen){spawnClock+=dt;if(spawnClock>8.5){spawnClock=0;spawnCustomer()}}
+ if(checkoutQueue.length){
+  cashierClock+=dt;
+  const interval=state.staff>0?1.45:2.15;
+  if(cashierClock>=interval){cashierClock=0;processCheckout(true,'cash')}
+ }else cashierClock=0;
+ if(state.storeOpen){
+  spawnClock+=dt;
+  if(spawnClock>2.75){spawnClock=0;spawnCustomer()}
+ }
 }
 function queuePosition(index){
  const a=registerApproach();return {x:a.x+(index%2)*.65,z:a.z+Math.floor(index/2)*.85}
@@ -1304,9 +1371,9 @@ function processCheckout(automatic,paymentMethod){
  const total=c.order.reduce((n,l)=>n+l.qty*l.price,0),cost=c.order.reduce((n,l)=>n+l.qty*l.cost,0),qty=c.order.reduce((n,l)=>n+l.qty,0);
  if(!qty){notify('الفاتورة فارغة');return}
  if(automatic||paymentMethod!=='card')state.cash+=total;else state.bank=(state.bank||0)+total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;c.paid=true;
- state.history.unshift({day:state.day,total,qty,payment:automatic?'موظف الكاشير':paymentMethod==='card'?'بطاقة':'نقداً',items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
+ state.history.unshift({day:state.day,total,qty,payment:automatic?(state.staff>0?'موظف الكاشير':'الدفع الذاتي'):paymentMethod==='card'?'بطاقة':'نقداً',items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
  c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:11.35},'leave');
- sync();notify((automatic?'أكمل الكاشير عملية البيع · ':'تمت عملية البيع · ')+money(total));
+ sync();notify((automatic?(state.staff>0?'أكمل الكاشير عملية البيع · ':'تم الدفع الذاتي · '):'تمت عملية البيع · ')+money(total));
 }
 function nearestFixture(maxDistance){
  let best=null,dist=maxDistance;
@@ -1394,7 +1461,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   cameraTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(cameraTouches.size>=2){
    const distance=cameraTouchDistance(),delta=distance-lastPinch;lastPinch=distance;
-   if(view==='third')cameraDistance=clamp(cameraDistance-delta*.014,3.2,7.5);
+   if(view==='third')cameraDistance=clamp(cameraDistance-delta*.014,2.65,4.8);
    else{camera.fov=clamp(camera.fov-delta*.04,52,78);camera.updateProjectionMatrix()}
    return;
   }
@@ -1435,7 +1502,7 @@ function animate(now){
   const len=Math.hypot(ix,iz);
   if(len>.02){
    ix/=Math.max(1,len);iz/=Math.max(1,len);
-   const c=Math.cos(yaw),sn=Math.sin(yaw),speed=4.7*(sprint?1.55:1);
+   const c=Math.cos(yaw),sn=Math.sin(yaw),speed=5.8*(sprint?1.35:1);
    const dx=-(ix*c+iz*sn)*speed*dt,dz=(ix*sn-iz*c)*speed*dt;
    const nx=player.position.x+dx,nz=player.position.z+dz;
    if(!isBlocked(nx,player.position.z))player.position.x=nx;
@@ -1448,16 +1515,16 @@ function animate(now){
   camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw+Math.PI,0);
  }else{
   const radius=cameraDistance,cp=Math.cos(pitch);
-  const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,2.35-pitch*1.25,player.position.z-Math.cos(yaw)*radius*cp);
-  camera.position.lerp(desired,.22);camera.lookAt(player.position.x,1.18+pitch*1.55,player.position.z);
+  const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,1.92-pitch*.9,player.position.z-Math.cos(yaw)*radius*cp);
+  camera.position.lerp(desired,.28);camera.lookAt(player.position.x,1.22+pitch*1.2,player.position.z);
  }
  updateCustomers(dt);
  streetPedestrians.forEach((p,i)=>{
-  const phase=animTime*p.speed*p.direction+p.phase,rx=1.25,rz=.38;
-  p.human.root.position.x=p.baseX+Math.cos(phase)*rx;
-  p.human.root.position.z=p.baseZ+Math.sin(phase)*rz;
-  const vx=-Math.sin(phase)*rx*p.speed*p.direction,vz=Math.cos(phase)*rz*p.speed*p.direction;
-  p.human.root.rotation.y=Math.atan2(vx,vz);
+  const span=2.6,cycle=span*2,raw=((animTime*p.speed+p.phase*1.7)%cycle+cycle)%cycle;
+  const forward=raw<span,offset=forward?raw:cycle-raw,direction=forward?1:-1;
+  p.human.root.position.x=p.baseX-span+offset;
+  p.human.root.position.z=p.baseZ;
+  p.human.root.rotation.y=direction>0?Math.PI/2:-Math.PI/2;
   driveHuman(p.human,true,dt,animTime+p.phase);
  });
  exteriorCars.forEach(car=>{
