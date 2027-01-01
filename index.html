@@ -306,10 +306,10 @@ function getTable(){return fixtures.find(f=>f.type==='table')}
 function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v4';
-let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},storeOpen:false,history:[]};
+let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},prices:{},storeOpen:false,history:[]};
 let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
-for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0}
+for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0;if(state.prices&&state.prices[p.id]!==undefined)p.price=Number(state.prices[p.id])}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
 function notify(text){const el=$('#toast');el.textContent=text;el.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display='none',2200)}
 function updateMission(){
@@ -665,7 +665,7 @@ function processCheckout(automatic,paymentMethod){
  const c=checkoutQueue.shift();if(!c){notify('لا يوجد عميل ينتظر الدفع');return}
  const total=c.order.reduce((n,l)=>n+l.qty*l.price,0),cost=c.order.reduce((n,l)=>n+l.qty*l.cost,0),qty=c.order.reduce((n,l)=>n+l.qty,0);
  if(!qty){notify('الفاتورة فارغة');return}
- state.cash+=total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;
+ state.cash+=total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;state.unitsSold+=qty;c.paid=true;
  state.history.unshift({day:state.day,total,qty,payment:automatic?'موظف الكاشير':paymentMethod==='card'?'بطاقة':'نقداً',items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
  c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:7},'leave');
  sync();notify((automatic?'أكمل الكاشير عملية البيع · ':'تمت عملية البيع · ')+money(total));
@@ -800,7 +800,7 @@ function persistFixtures(){
  state.fixtures=fixtures.filter(f=>f.type!=='table').map(f=>({id:f.id,type:f.type,x:f.x,z:f.z,rotation:f.rotation,productId:f.productId,stock:f.stock||0}));
 }
 const originalSave=save;
-save=function(){persistFixtures();state.playerPosition={x:player.position.x,z:player.position.z,yaw,pitch,cameraDistance,view};originalSave()};
+save=function(){persistFixtures();state.prices=Object.fromEntries(products.map(p=>[p.id,p.price]));state.playerPosition={x:player.position.x,z:player.position.z,yaw,pitch,cameraDistance,view};originalSave()};
 restoreFixtures();
 function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
