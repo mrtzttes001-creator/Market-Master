@@ -118,7 +118,58 @@ assert.equal(visitorMoves[0].after, "shopping", "Visitor must still walk into th
 assert.ok(Math.abs(visitorMoves[0].target.x) <= 2.75, "Visitor browse point must be inside the shop");
 assert.ok(visitorMoves[0].target.z >= -1 && visitorMoves[0].target.z <= 3.2, "Visitor browse point must be inside the shop");
 
-assert.match(html, /if\(!state\.storeOpen\|\|customers\.length>=9\)return;/, "Customer spawn must not require shelves");
+const updateFactory = new Function(
+  "customers", "checkoutQueue", "state", "productById", "makeProduct", "updateShelf",
+  "moveCustomer", "registerApproach", "queuePosition", "processCheckout", "driveHuman",
+  "scene", "customerPool", "sync", "notify", "animTime", "cashierClock", "spawnClock", "spawnCustomer",
+  `
+  ${extractFunction("updateCustomers")}
+  return updateCustomers;
+`
+);
+const breadShelf = { productId: "bread", stock: 4 };
+const picked = {
+  state: "shopping", timer: .001, target: breadShelf, order: [], paid: false,
+  root: { position: { x: 0, z: 3.5 }, rotation: { y: 0 } },
+  basketGoods: { visible: false, clear(){}, add(){} },
+  human: { interacting: false }
+};
+const purchaseMoves = [];
+const checkoutLine = [];
+const purchaseState = { storeOpen: false, staff: 0 };
+const runPurchase = updateFactory(
+  [picked], checkoutLine, purchaseState, id => id === "bread" ? bread : null,
+  () => ({ scale: { setScalar(){} }, position: { set(){} } }), () => {},
+  (customer, target, after) => { purchaseMoves.push({target,after});customer.state="walking" },
+  () => ({x:-4.1,z:-.55}), () => ({x:-4.1,z:-.55}), () => {},
+  () => {}, {remove(){}}, [], () => {}, () => {}, 0, 0, 0, () => {}
+);
+runPurchase(.02);
+assert.equal(breadShelf.stock, 2, "A shopper must remove real units from shelf stock");
+assert.equal(picked.order.length, 1, "A shopper must form an order when reaching a stocked shelf");
+assert.equal(picked.order[0].qty, 2, "The picked quantity must match the stock reduction");
+assert.equal(purchaseMoves[0].after, "queue", "A buyer must be routed to checkout after picking");
+assert.equal(picked.human.interacting, false, "Picking pose must reset when the shopper leaves the shelf");
+
+const checkout = new Function("checkoutQueue", "state", "money", "sync", "notify", "moveCustomer", `
+  ${extractFunction("processCheckout")}
+  return processCheckout;
+`);
+const saleState = { cash: 100, bank: 0, revenue: 0, daySales: 0, soldCost: 0, served: 0, unitsSold: 0, staff: 0, history: [], day: 1 };
+const paidBuyer = { order: [{ id: "bread", qty: 2, price: .4, cost: .32 }], paid: false };
+let exitRequested = false;
+checkout([paidBuyer], saleState, money => money.toFixed(2), () => {}, () => {},
+  (customer, target, after) => { exitRequested = after === "leave" }
+)(true, "cash");
+assert.equal(paidBuyer.paid, true, "Checkout must mark the buyer as paid");
+assert.equal(saleState.revenue, .8, "Revenue must be recorded only on successful checkout");
+assert.equal(saleState.soldCost, .64, "Cost of goods sold must be recorded");
+assert.equal(saleState.unitsSold, 2, "Sold units must be counted");
+assert.equal(saleState.cash, 100.8, "Cash must increase by the paid total");
+assert.equal(saleState.history[0].payment, "الدفع الذاتي", "The receipt must identify self-checkout");
+assert.equal(exitRequested, true, "A paid customer must receive an exit route");
+
+assert.match(html, /if\(!state\.storeOpen\|\|customers\.length>=6\)return;/, "Customer spawn must not require shelves");
 assert.match(html, /function openStore\(\)[\s\S]*?state\.storeOpen=true/, "Store must open without a cashier or shelf");
 assert.match(html, /function ensureStarterStock\(\)[\s\S]*?shelf\.stock=quantity/, "First-time store must receive a paid starter stock");
 assert.match(html, /processCheckout\(true,'cash'\)/, "Queue must trigger actual self-checkout");
@@ -127,5 +178,12 @@ assert.match(html, /cameraDistance=3\.45/, "Third-person camera default must be 
 assert.match(html, /@media\(max-width:760px\) and \(orientation:portrait\)\{\.rotate-notice\{display:flex!important\}\}/, "Portrait mode must show the landscape gate");
 assert.match(html, /ctx\.fillRect\(0,0,512,512\)/, "Surface texture must fill the full 512px canvas");
 assert.match(html, /ctx\.fillRect\(Math\.random\(\)\*512,Math\.random\(\)\*512/, "Surface grain must cover the complete texture");
+assert.match(html, /const entranceDoors=\[\]/, "Sliding door instances must be tracked");
+assert.match(html, /const doorsOpen=state\.storeOpen/, "Automatic doors must open for active store traffic");
+assert.match(html, /let humanVariantSequence=0/, "Procedural crowd must generate varied character archetypes");
+assert.match(html, /if\(id==='humanMale'&&avatar\)/, "One imported human model must not overwrite all shoppers");
+assert.ok(!html.includes("storefront:{url:"), "Broken black storefront replacement must be removed");
+assert.ok(!html.includes("makeStreetPedestrians();"), "Static sidewalk-only crowd must not replace actual shoppers");
+assert.match(html, /state\.startViewAdjusted=true/, "New or outdoor-saved players must be moved into the shop without resetting finances");
 
-console.log("Customer AI smoke tests passed: stocked buyer spawn, no-stock visitors, entrance/shelf/checkout/exit routes, self-checkout, landscape gate and full-size PBR textures.");
+console.log("Market Master tests passed: routes, customer spawn, product picking, self-checkout accounting, exit, character diversity, automatic doors, landscape and environment assets.");
