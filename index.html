@@ -538,6 +538,9 @@ const worldAssetURLs={
  tree:'https://mint.gg/examples/library-imports/tulip-tree.glb',
  car:'https://mint.gg/examples/library-imports/realistic-modern-car.glb',
  lamp:'https://mint.gg/examples/library-imports/modern-led-street-light.glb',
+ register:'https://mint.gg/examples/library-imports/retail-cash-register.glb',
+ humanMale:'https://mint.gg/examples/library-imports/realistic-human.glb',
+ humanFemale:'https://mint.gg/examples/library-imports/realistic-woman.glb',
  storefront:'https://mint.gg/examples/library-imports/downtown-storefront-row.glb'
 };
 
@@ -605,6 +608,15 @@ function loadRealWorldModels(){
    }
    if(id==='lamp'){
     streetLampSlots.forEach(slot=>replaceWorldModel(slot.modelRoot,gltf.scene,5.25));
+   }
+   if(id==='register'){
+    fixtures.filter(f=>f.type==='register').forEach(f=>replaceWorldModel(f.group,gltf.scene,.42));
+   }
+   if(id==='humanMale'||id==='humanFemale'){
+    streetPedestrians.forEach((ped,i)=>{
+     const gender=ped.gender||'male',asset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
+     if(asset)replaceWorldModel(ped.human.root,asset,1.76);
+    });
    }
    if(id==='car'){
     exteriorCars.forEach(car=>{
@@ -711,6 +723,10 @@ function makeTable(){
 makeTable();
 function makeRegister(){
  const g=group();
+ if(loadedWorldAssets.has('register')){
+  const fitted=fitExternalModel(loadedWorldAssets.get('register'),.42);
+  g.add(fitted.model);return g;
+ }
  box(g,.68,.11,.5,mat('#263746'),0,.08,0);
  box(g,.34,.28,.23,mat('#334b5d'),-.08,.28,-.05);
  const screen=box(g,.31,.2,.018,mat('#7eaaab',.25),-.08,.3,.075);
@@ -1050,7 +1066,7 @@ function makeStreetPedestrians(){
  const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,24.2]];
  spots.forEach(([x,z],i)=>{
   const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);enableShadows(human.root);human.root.position.set(x,0,z);
-  streetPedestrians.push({human,baseX:x,baseZ:z,phase:i*1.7,speed:i%2?-.42:.34});
+  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?-.42:.34});
  });
 }
 makeStreetPedestrians();
@@ -1070,13 +1086,16 @@ setView(view);
 function makeShopper(){
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
  const p=palettes[Math.floor(Math.random()*palettes.length)];
+ const gender=Math.random()<.38?'female':'male';
  const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
+ const humanAsset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
+ if(humanAsset)replaceWorldModel(h.root,humanAsset,1.76);
  const basket=group(h.root);basket.position.set(.37,.73,.06);
  const basketMat=mat('#526d7d',.58,.22);
  box(basket,.34,.2,.25,basketMat,0,0,0);
  for(const x of [-.15,.15])box(basket,.025,.24,.025,mat('#aebbc0',.4,.4),x,.16,0);
  const basketGoods=group(basket);basketGoods.position.y=.17;basketGoods.visible=false;
- return {human:h,root:h.root,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null,basketGoods};
+ return {human:h,root:h.root,gender,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null,basketGoods};
 }
 function isBlocked(x,z,ignore){
  if(x<-23||x>23||z<-7.35||z>55)return true;
