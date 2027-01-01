@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14263a">
+<title>Market Master — محاكي إدارة المتاجر</title>
+<style>
+:root{--navy:#14263a;--navy2:#1c354d;--panel:#203d56;--gold:#f0bd58;--mint:#67d7b0;--text:#f4f7fb;--muted:#b4c4d2;--line:#45627a;--danger:#f17b72}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b7c8d3;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;border-radius:12px;padding:9px 12px;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.97)}button.primary{background:var(--gold);color:#182b3c;border-color:var(--gold);font-weight:800}button.active{border-color:var(--gold);color:var(--gold)}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;outline:0}
+.topbar{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:10px;right:10px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.brand,.stat,.top-actions{background:#132a40ee;border:1px solid #526c82;border-radius:13px;padding:8px 11px;box-shadow:0 7px 24px #10203035;pointer-events:auto}
+.brand{font-weight:950;letter-spacing:.5px;color:var(--gold);white-space:nowrap}.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#d2deea;font-weight:600}
+.stats{display:flex;gap:6px;flex:1;justify-content:center;min-width:0}.stat{font-size:11px;color:var(--muted);white-space:nowrap}.stat b{color:white;font-size:13px;margin-inline-start:4px;font-variant-numeric:tabular-nums}
+.top-actions{display:flex;gap:6px}.top-actions button{white-space:nowrap}
+.side{position:fixed;z-index:4;right:10px;top:83px;width:158px;display:grid;gap:7px}.side button{text-align:right;background:#132a40eF;padding:11px 12px;box-shadow:0 5px 16px #12263a30}.side button span{color:var(--gold);display:inline-block;min-width:23px}
+.objective{position:fixed;z-index:4;left:10px;top:83px;width:210px;background:#132a40eF;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 8px 25px #12263a30;font-size:12px}.objective h3{font-size:12px;color:var(--gold);margin:0 0 5px}.progress{height:7px;background:#3b5368;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
+.hint{position:fixed;z-index:3;bottom:14px;left:50%;transform:translateX(-50%);background:#132a40e8;border:1px solid #536e85;border-radius:12px;padding:8px 13px;color:#edf3f8;font-size:12px;white-space:nowrap}
+.touchpad{position:fixed;z-index:6;bottom:max(16px,env(safe-area-inset-bottom));left:14px;display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;direction:ltr}
+.touchpad button,.actionbtn{background:#142d45dc;border:1px solid #7690a4;border-radius:14px;font-size:18px;box-shadow:0 5px 18px #0a192944;user-select:none;-webkit-user-select:none}
+.touchpad [data-dir="up"]{grid-column:2}.touchpad [data-dir="left"]{grid-column:1;grid-row:2}.touchpad [data-dir="down"]{grid-column:2;grid-row:2}.touchpad [data-dir="right"]{grid-column:3;grid-row:2}
+.actionbtn{position:fixed;z-index:6;bottom:max(27px,calc(env(safe-area-inset-bottom) + 10px));right:18px;width:62px;height:62px;border-radius:50%;display:none;background:#b7832f;color:#14263a;font-weight:900}
+.panelwrap{position:fixed;z-index:10;inset:0;background:#061321bf;display:none;align-items:center;justify-content:center;padding:12px}
+.panel{width:min(720px,100%);max-height:min(86vh,760px);overflow:auto;background:#142b41;border:1px solid #58718a;border-radius:20px;padding:18px;box-shadow:0 24px 80px #0007;overscroll-behavior:contain}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.panel h2{font-size:21px;margin:0}.panel p{line-height:1.7}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.card{background:#203d56;border:1px solid #45627a;border-radius:14px;padding:13px;min-width:0}.card small{color:var(--muted)}.card strong{display:block;font-size:22px;margin-top:5px;font-variant-numeric:tabular-nums}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #304b63}.row:last-child{border:0}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#294b63;color:#d5e5f0;font-size:11px}.panel-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.toast{position:fixed;z-index:20;bottom:94px;left:50%;transform:translateX(-50%);background:var(--gold);color:#152638;font-weight:850;padding:10px 16px;border-radius:12px;display:none;box-shadow:0 5px 20px #0004;max-width:90vw;text-align:center}
+.crosshair{position:fixed;z-index:2;left:50%;top:50%;width:8px;height:8px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 1px 4px #000;display:none;pointer-events:none}
+@media(max-width:760px){
+ .topbar{left:7px;right:7px;gap:5px;flex-wrap:wrap}.brand{font-size:12px;padding:6px 9px}.brand small{font-size:8px}.stats{order:3;flex-basis:100%;justify-content:flex-start;overflow:auto}.stat{padding:6px 8px;font-size:10px}.stat b{font-size:12px}.top-actions{margin-inline-start:auto;padding:5px}.top-actions button{font-size:11px;padding:7px 8px}
+ .side{top:100px;right:7px;width:124px;gap:5px}.side button{font-size:11px;padding:8px 9px}.objective{top:100px;left:7px;width:145px;padding:9px;font-size:10px}.objective h3{font-size:10px}.objective .tip{display:none}
+ .hint{bottom:8px;font-size:10px;padding:7px 9px;max-width:72vw;overflow:hidden;text-overflow:ellipsis}.touchpad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:4px}.actionbtn{display:block}.cards{grid-template-columns:1fr 1fr}
+ .panel{padding:14px}.panel h2{font-size:18px}
+}
+@media(max-width:380px){.side{width:112px}.side button{font-size:10px;padding:7px}.objective{width:128px}.brand{font-size:11px}.top-actions button{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<header class="topbar">
+ <div class="brand">MARKET MASTER<small>BUSINESS SIMULATOR</small></div>
+ <div class="stats">
+  <div class="stat">النقد <b id="cash">$10,000</b></div><div class="stat">اليوم <b id="day">1</b></div><div class="stat">العملاء <b id="customers">0</b></div><div class="stat">المخزون <b id="stockTop">60</b></div>
+ </div>
+ <div class="top-actions"><button id="viewBtn">منظور أول</button><button id="manageBtn" class="primary">الإدارة</button></div>
+</header>
+<nav class="side">
+ <button data-panel="store"><span>▦</span> المتجر</button><button data-panel="inventory"><span>▤</span> المخزون</button><button data-panel="finance"><span>◫</span> المالية</button><button data-panel="staff"><span>♙</span> الموظفون</button>
+</nav>
+<aside class="objective"><h3>مهمة اليوم</h3><b>حقق أول 500$ مبيعات</b><div class="progress"><i id="missionBar"></i></div><div class="muted"><span id="salesProgress">$0</span> / $500</div><p class="tip muted" style="margin:7px 0 0">اقترب من الرف واضغط تفاعل لإعادة تعبئته.</p></aside>
+<div class="hint" id="hint">WASD للحركة · E للتفاعل · V لتغيير المنظور</div>
+<div class="crosshair" id="crosshair"></div>
+<div class="touchpad" id="touchpad">
+ <button data-dir="up" aria-label="للأمام">↑</button><button data-dir="left" aria-label="يسار">←</button><button data-dir="down" aria-label="للخلف">↓</button><button data-dir="right" aria-label="يمين">→</button>
+</div>
+<button class="actionbtn" id="interactBtn">E</button>
+<div class="panelwrap" id="panelWrap"><section class="panel"><div class="panelhead"><h2 id="panelTitle">الإدارة</h2><button id="closePanel">إغلاق ✕</button></div><div id="panelContent"></div></section></div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $ = (s)=>document.querySelector(s);
+const root=$('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9cbd4);scene.fog=new THREE.Fog(0xb9cbd4,27,58);
+const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x687783,2.1));
+const keyLight=new THREE.DirectionalLight(0xffedcf,2.0);keyLight.position.set(-7,13,8);scene.add(keyLight);
+const mat=(c,r=.78)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const M={floor:mat('#c9c8bf'),wall:mat('#e8e4da'),navy:mat('#1c3850'),wood:mat('#956842'),metal:mat('#718591'),gold:mat('#d5a33f'),glass:mat('#9fcbd6',.25),dark:mat('#243440')};
+function cube(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;}
+cube(26,.35,22,M.floor,0,-.2,0);cube(26,6,.35,M.wall,0,2.8,-11);cube(.35,6,22,M.wall,-13,2.8,0);cube(.35,6,22,M.wall,13,2.8,0);
+cube(8,1,.18,M.navy,0,4.85,-10.72);cube(7.5,.1,.08,M.gold,0,5.42,-10.6);
+for(let x=-9;x<=9;x+=6){cube(.13,.08,17,mat('#fff1c7'),x,5.55,0)}
+// Store entrance, cashier and service counter
+cube(3.4,1.05,1.3,M.navy,-8,.52,7);cube(1.3,.13,1,M.metal,-8,1.12,7);cube(.55,.44,.48,M.dark,-8,1.42,6.78);
+cube(2.3,2.8,.8,mat('#7897a5'),10,1.4,7);for(let i=0;i<3;i++)cube(.58,2.25,.05,M.glass,9.35+i*.65,1.4,6.55);
+// Produce display near entrance
+for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(['#d66c42','#e4b94c','#6b9c61'][i%3]));p.position.set(-10+i*.42,.8,3.7);scene.add(p)}
+const shelves=[];
+const colors=['#df7048','#e3bd54','#5d9fba','#77a66e','#c57faa','#d9d1bd'];
+function makeShelf(x,z,n){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);g.add(new THREE.Mesh(new THREE.BoxGeometry(3.05,2.45,.16),mat('#566d7b')));for(let level=0;level<4;level++){const plank=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.92),M.wood);plank.position.set(0,.43+level*.62,.48);g.add(plank);for(let j=0;j<7;j++){const p=new THREE.Mesh(new THREE.BoxGeometry(.31,.37,.34),mat(colors[(j+level+n)%colors.length],.55));p.position.set(-1.35+j*.45,.69+level*.62,.48);g.add(p)}}shelves.push({x,z,g,n});}
+[[-7,-3],[-2,-3],[3,-3],[8,-3],[-7,3],[-2,3],[3,3]].forEach((p,i)=>makeShelf(p[0],p[1],i));
+// Shop details: planters, windows and ceiling features
+function planter(x,z){cube(.8,.45,.8,mat('#92714f'),x,.22,z);const leaves=mat('#4c8c68');for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.8,7),leaves);leaf.position.set(x+(i-2)*.13,.86,z);scene.add(leaf)}}
+planter(-11,-8);planter(11,-8);cube(2,.12,.1,M.gold,0,3.8,-10.55);
+// NPC shoppers with simple detailed bodies
+const shoppers=[];
+function shopper(x,z,color,phase){const g=new THREE.Group();g.position.set(x,0,z);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.72,4,8),mat(color));body.position.y=.85;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.21,14,12),mat('#c99370'));head.position.y=1.48;g.add(head);const bag=cube(.22,.32,.12,mat('#354b61'),.31,.65,.05,g);shoppers.push({g,phase});}
+shopper(-5,0,'#315d88',.2);shopper(1,0,'#a55c43',2.3);shopper(6,1,'#526d55',4.5);shopper(5,-7,'#76618b',1.1);
+// Player avatar
+const player=new THREE.Group();player.position.set(0,0,8);scene.add(player);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.7,4,10),mat('#244f78'));torso.position.y=.88;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat('#c99370'));head.position.y=1.48;player.add(head);
+const legMat=mat('#263648');for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.48,3,8),legMat);leg.position.set(x,.27,0);player.add(leg)}
+let view='third',yaw=0,pitch=.12,keys={},move={x:0,z:0},cash=10000,day=1,customers=0,revenue=0,stock=60,unitsSold=0,staff=0,unitPrice=18,costPerUnit=10,daySales=0,openPanel='',last=performance.now(),saleTimer=0,saveTimer=0;
+const playerSpeed=4.8;
+function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2000)}
+function save(){try{localStorage.setItem('market-master-save',JSON.stringify({cash,day,customers,revenue,stock,unitsSold,staff,unitPrice,daySales}))}catch{}}
+try{const s=JSON.parse(localStorage.getItem('market-master-save')||'null');if(s){cash=s.cash??cash;day=s.day??day;customers=s.customers??customers;revenue=s.revenue??revenue;stock=s.stock??stock;unitsSold=s.unitsSold??unitsSold;staff=s.staff??staff;unitPrice=s.unitPrice??unitPrice;daySales=s.daySales??daySales}}catch{}
+function sync(){ $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;$('#stockTop').textContent=stock;$('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';save();if(openPanel)renderPanel(openPanel)}
+function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';$('#hint').textContent=v==='first'?'حرّك بإصبعك لتغيير الاتجاه · E للتفاعل': 'WASD أو أزرار الحركة · اسحب الشاشة لتدوير الكاميرا';}
+function open(name){openPanel=name;$('#panelWrap').style.display='flex';renderPanel(name)}
+function close(){openPanel='';$('#panelWrap').style.display='none'}
+function renderPanel(name){
+ const titles={store:'إدارة المتجر',inventory:'إدارة المخزون',finance:'لوحة الأداء المالي',staff:'إدارة الموظفين'};
+ $('#panelTitle').textContent=titles[name]||'الإدارة';
+ let html='';
+ if(name==='finance'){
+  const profit=revenue-unitsSold*costPerUnit;
+  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(cash)+'</strong></div><div class="card"><small>إجمالي الإيرادات</small><strong>'+money(revenue)+'</strong></div><div class="card"><small>مجمل الربح التقديري</small><strong>'+money(profit)+'</strong></div><div class="card"><small>الوحدات المباعة</small><strong>'+unitsSold+'</strong></div><div class="card"><small>العملاء</small><strong>'+customers+'</strong></div><div class="card"><small>المخزون الحالي</small><strong>'+stock+'</strong></div></div><h3>ملخص النشاط</h3><div class="row"><span>متوسط سعر البيع</span><b>'+money(unitPrice)+'</b></div><div class="row"><span>تكلفة الوحدة</span><b>'+money(costPerUnit)+'</b></div><div class="row"><span>اليوم التشغيلي</span><b>'+day+'</b></div><div class="row"><span>الموظفون</span><b>'+staff+'</b></div>';
+ }else if(name==='inventory'){
+  html='<div class="cards"><div class="card"><small>وحدات المخزون</small><strong>'+stock+'</strong></div><div class="card"><small>تكلفة الوحدة</small><strong>'+money(costPerUnit)+'</strong></div><div class="card"><small>سعر البيع</small><strong>'+money(unitPrice)+'</strong></div></div><div class="row"><span>منتجات البقالة المتنوعة</span><b>'+stock+' وحدة</b></div><div class="row"><span>هامش الربح للوحدة</span><b style="color:var(--mint)">'+money(unitPrice-costPerUnit)+'</b></div><div class="panel-actions"><button class="primary" id="restock">شراء 25 وحدة · $250</button><button id="priceDown">خفض السعر -$1</button><button id="priceUp">رفع السعر +$1</button></div><p class="muted">راقب أثر السعر على المبيعات، ولا تدع الرفوف تنفد.</p>';
+ }else if(name==='staff'){
+  html='<div class="cards"><div class="card"><small>الموظفون</small><strong>'+staff+'</strong></div><div class="card"><small>الأجر اليومي</small><strong>'+money(staff*65)+'</strong></div><div class="card"><small>قدرة الخدمة</small><strong>'+(staff?'محسّنة':'أساسية')+'</strong></div></div><p class="muted">يساعد الموظفون على خدمة عدد أكبر من العملاء، لكن رواتبهم تُخصم عند بدء يوم جديد.</p><button class="primary" id="hire">توظيف موظف · $500</button>';
+ }else{
+  html='<p>مرحباً بك في متجرك. تجوّل بين الرفوف، تفاعل معها لإعادة التعبئة، وراقب العملاء عند صناديق الدفع.</p><div class="row"><span>حالة المتجر</span><b style="color:var(--mint)">مفتوح</b></div><div class="row"><span>منظور الكاميرا</span><b>'+(view==='third'?'الشخص الثالث':'الشخص الأول')+'</b></div><div class="row"><span>هدف اليوم</span><b>'+money(Math.max(0,500-daySales))+' متبقية</b></div><div class="panel-actions"><button class="primary" id="goInventory">إدارة المخزون</button><button id="nextDay">بدء يوم جديد</button></div>';
+ }
+ $('#panelContent').innerHTML=html;
+ $('#restock')?.addEventListener('click',()=>{if(cash<250){toast('لا يوجد نقد كافٍ للشراء');return}cash-=250;stock+=25;sync();toast('تمت إضافة 25 وحدة إلى المخزون')});
+ $('#hire')?.addEventListener('click',()=>{if(cash<500){toast('لا يوجد نقد كافٍ للتوظيف');return}cash-=500;staff++;sync();toast('تم توظيف موظف جديد')});
+ $('#priceDown')?.addEventListener('click',()=>{unitPrice=Math.max(11,unitPrice-1);sync();toast('تم خفض سعر البيع إلى '+money(unitPrice))});
+ $('#priceUp')?.addEventListener('click',()=>{unitPrice=Math.min(30,unitPrice+1);sync();toast('تم رفع سعر البيع إلى '+money(unitPrice))});
+ $('#goInventory')?.addEventListener('click',()=>open('inventory'));
+ $('#nextDay')?.addEventListener('click',nextDay);
+}
+function nextDay(){const payroll=staff*65;if(cash<payroll){toast('النقد لا يكفي لدفع الرواتب');return}cash-=payroll;day++;daySales=0;customers=0;toast('بدأ اليوم '+day+' · الرواتب '+money(payroll));sync();open('finance')}
+function interact(){
+ const shelf=shelves.find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<3.4);
+ if(shelf){if(stock>=5){stock-=5;toast('تم تعبئة الرف · استُخدمت 5 وحدات')}else toast('المخزون منخفض · اشترِ منتجات جديدة');sync();return}
+ if(Math.hypot(player.position.x+8,player.position.z-7)<3.5){toast('نقطة الدفع · المبيعات الآلية تعمل');return}
+ toast('اقترب أكثر من رف للتفاعل')
+}
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.panel)));
+$('#manageBtn').onclick=()=>open('finance');$('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');$('#closePanel').onclick=close;
+$('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')close()});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='v')setView(view==='third'?'first':'third');if(k==='e')interact();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()},{passive:false});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bindDirection(btn,dx,dz){const down=e=>{e.preventDefault();move.x=dx;move.z=dz};const up=e=>{e.preventDefault();if(move.x===dx&&move.z===dz){move.x=0;move.z=0}};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up)}
+document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;bindDirection(b,d==='right'?1:d==='left'?-1:0,d==='down'?1:d==='up'?-1:0)});
+$('#interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.35,.55)});
+['pointerup','pointercancel','pointerleave'].forEach(n=>renderer.domElement.addEventListener(n,()=>dragging=false));
+function blocked(x,z){if(Math.abs(x)>11.6||Math.abs(z)>9.5)return true;return shelves.some(s=>Math.abs(x-s.x)<1.85&&Math.abs(z-s.z)<.85)}
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ if(!openPanel&&view!=='management'){
+  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
+  let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.z;
+  const len=Math.hypot(ix,iz);if(len){ix/=len;iz/=len;const c=Math.cos(yaw),s=Math.sin(yaw);const dx=(ix*c+iz*s)*playerSpeed*dt,dz=(-ix*s+iz*c)*playerSpeed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dx,dz)}
+ }
+ if(view==='first'){camera.position.set(player.position.x,player.position.y+1.58,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}
+ else{const offset=new THREE.Vector3(Math.sin(yaw)*7,3.9,Math.cos(yaw)*7);const desired=new THREE.Vector3(player.position.x+offset.x,offset.y,player.position.z+offset.z);camera.position.lerp(desired,.14);camera.lookAt(player.position.x,1.05,player.position.z)}
+ shoppers.forEach((s,i)=>{s.phase+=dt*.35;s.g.position.x+=Math.sin(s.phase+i)*dt*.16;s.g.position.z+=Math.cos(s.phase*.8+i)*dt*.13});
+ saleTimer+=dt;if(saleTimer>6){saleTimer=0;if(stock>0){const base=staff?2.5:1.5;const demand=Math.max(.4,1.8-(unitPrice-18)*.12);const sold=Math.min(stock,Math.max(1,Math.floor(Math.random()*base*demand+1)));stock-=sold;unitsSold+=sold;revenue+=sold*unitPrice;cash+=sold*unitPrice;daySales+=sold*unitPrice;customers+=sold;sync()}else toast('نفد المخزون · توقفت المبيعات')}
+ renderer.render(scene,camera);
+}
+sync();requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
