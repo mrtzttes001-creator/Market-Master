@@ -86,7 +86,8 @@ for (const rotation of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
 
 assert.match(html, /if\(checkoutQueue\.length\)[\s\S]*?processCheckout\(true,'cash'\)/, "Queue must trigger actual self-checkout");
 assert.match(html, /payment:automatic\?\(state\.staff>0\?'موظف الكاشير':'الدفع الذاتي'\)/, "Self-checkout must be recorded in sales history");
-assert.match(html, /if\(!state\.storeOpen\|\|!available\.length\|\|customers\.length>=7\)return;/, "Customers must not be blocked by a missing cashier device");
+assert.match(html, /if\(!state\.storeOpen\|\|!shelvesToBrowse\.length\|\|customers\.length>=7\)return;/, "Customers must enter when the store has a shelf even before it is stocked");
+assert.match(html, /if\(!getShelves\(\)\.length\)/, "Opening the store must not require a cashier or pre-stocked items");
 assert.match(html, /cameraDistance=3\.45/, "Third-person camera default must be close to the player");
 
 console.log("Customer AI smoke tests passed: entrance, 4 shelf orientations, checkout path, exit path, self-checkout and HUD camera distance.");
