@@ -358,9 +358,9 @@ function makeExterior(){
  for(let x=-17;x<=17;x+=5)box(scene,2.4,.025,.12,line,x,-.078,17.45);
  for(let x=-2.4;x<=2.4;x+=.8)box(scene,.34,.028,4.15,line,x,-.075,12.45);
  // Neighbourhood buildings across and beside the street.
- makeBuilding(-14.4,16,7.3,6.5,7.5,'#d5c8b1','#9e8b70');
- makeBuilding(14.3,16,7.4,6.4,8.4,'#c8d0c5','#869a8a');
+ makeBuilding(-14.4,31,7.3,6.5,7.5,'#d5c8b1','#9e8b70');
  makeBuilding(0,31,12,5.8,9.2,'#d1c9b7','#9a8d77');
+ makeBuilding(14.3,31,7.4,6.4,8.4,'#c8d0c5','#869a8a');
  // Trees and street furniture.
  [-10.1,-7.1,7.1,10.1].forEach((x,i)=>makeTree(x,9.9,i%2?1:.88));
  [-11.2,11.2].forEach(x=>makeTree(x,24.6,1.08));
@@ -449,11 +449,18 @@ function makeProduct(p){
 }
 function canvasSign(title,sub){
  const c=document.createElement('canvas');c.width=320;c.height=100;const x=c.getContext('2d');
- x.fillStyle='#18334a';x.fillRect(0,0,320,100);x.strokeStyle='#d8ad60';x.lineWidth=5;x.strokeRect(4,4,312,92);
- x.fillStyle='#f3d59c';x.textAlign='center';x.direction='rtl';x.font='bold 27px system-ui';x.fillText(title,160,44);
- x.fillStyle='#e4edf2';x.font='17px system-ui';x.fillText(sub,160,75);
+ x.fillStyle='#465a4c';x.fillRect(0,0,320,100);x.strokeStyle='#d2b982';x.lineWidth=5;x.strokeRect(4,4,312,92);
+ x.fillStyle='#f4e6c7';x.textAlign='center';x.direction='rtl';x.font='bold 27px system-ui';x.fillText(title,160,44);
+ x.fillStyle='#e6eee5';x.font='17px system-ui';x.fillText(sub,160,75);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
+function addStorefrontSign(){
+ const board=group();box(board,5.1,.72,.22,mat('#657a63',.75),0,0,0);
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.55),new THREE.MeshBasicMaterial({map:canvasSign('MARKET MASTER','GROCERY  •  FRESH DAILY')}));
+ face.position.set(0,0,.12);board.add(face);board.position.set(0,4.62,7.93);scene.add(board);
+ box(scene,5.35,.14,.6,mat('#7b684e'),0,4.18,8.02);
+}
+addStorefrontSign();
 function makeTable(){
  const g=group();const x=-4.1,z=-2.3;
  box(g,2.05,.16,1.05,mat('#896442'),0,1.0,0);
@@ -517,7 +524,7 @@ let nextFixtureId=2;
 function getTable(){return fixtures.find(f=>f.type==='table')}
 function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
-const SAVE_KEY='market-master-save-v4';
+const SAVE_KEY='market-master-save-v5';
 let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},prices:{},storeOpen:false,history:[]};
 let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,showCharacter=state.showCharacter!==false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
@@ -1021,7 +1028,7 @@ function animate(now){
   }else animateHuman(avatar,0,animTime);
  }
  if(view==='first'){
-  camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
+  camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(-pitch,yaw+Math.PI,0);
  }else{
   const radius=cameraDistance,cp=Math.cos(pitch);
   const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,2.35-pitch*1.25,player.position.z-Math.cos(yaw)*radius*cp);
