@@ -780,7 +780,7 @@ function animateHuman(h,amount,time){
  h.leftArm.lower.rotation.x=-.12;h.rightArm.lower.rotation.x=-.12;
 }
 const cameraPivot=new THREE.Vector3();
-function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور ثالث':'منظور أول';$('#characterBtn').textContent=showCharacter?'الشخصية ✓':'الشخصية —';$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v==='third'&&showCharacter;}
+function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور ثالث':'منظور أول';$('#characterBtn').textContent=v==='first'?'إظهار الشخصية':(showCharacter?'إخفاء الشخصية':'إظهار الشخصية');$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v==='third'&&showCharacter;}
 setView(view);
 function makeShopper(){
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
@@ -936,7 +936,7 @@ function updatePlacementPointer(e){
 function rotatePlacement(){if(!placement||placement.type==='register')return;placement.rotation=(placement.rotation+Math.PI/2)%(Math.PI*2);placement.group.rotation.y=placement.rotation;checkPlacement()}
 $('#confirmPlace').onclick=confirmPlacement;$('#cancelPlace').onclick=cancelPlacement;$('#rotateBtn').onclick=rotatePlacement;
 $('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');
-$('#characterBtn').onclick=()=>{showCharacter=!showCharacter;state.showCharacter=showCharacter;setView(view);save()};
+$('#characterBtn').onclick=()=>{if(view==='first'){showCharacter=true;setView('third')}else{showCharacter=!showCharacter;setView(view)}state.showCharacter=showCharacter;save()};
 $('#storeToggle').onclick=()=>{openStore();$('#gameMenu').classList.remove('open')};
 $('#menuBtn').onclick=()=>$('#gameMenu').classList.toggle('open');
 $('#closeMenu').onclick=()=>$('#gameMenu').classList.remove('open');
