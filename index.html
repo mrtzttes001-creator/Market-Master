@@ -394,6 +394,7 @@ const mats={
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
 function enableShadows(root){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root}
+const entranceDoors=[];
 function makeRoom(){
  const tile=surface.tile,plaster=surface.plaster,frame=mat('#9b9b8b',.72),windowGlass=mat('#91b5c0',.2,.18);
  box(scene,18,.25,16,tile,0,-.17,0);
@@ -442,34 +443,46 @@ function makeRoom(){
   box(scene,2.9,.12,.52,mat('#a58c68'),x,.55,7.42);
   if(!mobileGPU){const displayLamp=new THREE.PointLight('#f4ddae',.5,5);displayLamp.position.set(x,2.6,6.5);scene.add(displayLamp)}
  }
- // Two open sliding entrance leaves with clear glazing and brushed handles.
+ // Two automatic sliding glass doors. Their leaves move sideways when a shopper approaches.
  for(const x of [-1.67,1.67]){
-  box(scene,1.12,3.65,.055,shopGlass,x,1.92,8.12);
-  for(const side of [-1,1])box(scene,.045,3.68,.09,metalFrame,x+side*.55,1.92,8.15);
-  box(scene,1.12,.055,.09,metalFrame,x,3.76,8.15);
-  box(scene,1.12,.055,.09,metalFrame,x,.1,8.15);
-  box(scene,.035,.72,.055,mat('#c1c6bd',.3,.75),x+(x<0?.42:-.42),1.85,8.22);
+  const panel=group(scene);panel.position.set(x,0,8.12);
+  box(panel,1.12,3.65,.055,shopGlass,0,1.92,0);
+  for(const side of [-1,1])box(panel,.045,3.68,.09,metalFrame,side*.55,1.92,.03);
+  box(panel,1.12,.055,.09,metalFrame,0,3.76,.03);
+  box(panel,1.12,.055,.09,metalFrame,0,.1,.03);
+  box(panel,.035,.72,.055,mat('#c1c6bd',.3,.75),x<0?.42:-.42,1.85,.1);
+  entranceDoors.push({panel,closedX:x,openX:x+(x<0?-1.05:1.05)});
  }
 }
 const exteriorObstacles=[];
 function makeBuilding(x,z,w,d,h,wallColor,accentColor){
  const g=group();
- const obstacle={x,z,width:w,depth:d};exteriorObstacles.push(obstacle);buildingSlots.push({group:g,obstacle});const body=mat(wallColor,.93),accent=mat(accentColor,.82),glass=mat('#86a9b2',.2,.22),dark=mat('#40545a',.78);
+ const obstacle={x,z,width:w,depth:d};exteriorObstacles.push(obstacle);buildingSlots.push({group:g,obstacle});
+ const body=mat(wallColor,.9),accent=mat(accentColor,.72),glass=new THREE.MeshStandardMaterial({color:'#a7c6c7',roughness:.16,metalness:.24,transparent:true,opacity:.62,side:THREE.DoubleSide}),dark=mat('#34484a',.72,.12),trim=mat('#e1d8c2',.62,.12);
  box(g,w,h,d,body,0,h/2,0);
- box(g,w+.22,.22,d+.22,accent,0,h+.1,0);
+ box(g,w+.34,.24,d+.34,accent,0,h+.12,0);
+ box(g,w+.18,.12,d+.18,trim,0,h+.29,0);
  box(g,w,.32,.12,dark,0,.18,d/2+.04);
+ box(g,w+.12,.22,.18,trim,0,.38,d/2+.08);
  // Ground-floor storefront glazing and upper windows.
  const bays=Math.max(2,Math.floor(w/2.5));
  for(let i=0;i<bays;i++){
   const xx=-w/2+(i+.5)*w/bays;
-  box(g,w/bays-.38,1.65,.08,glass,xx,1.25,-d/2-.055);
-  box(g,.07,1.82,.12,accent,xx-w/(bays*2),1.25,-d/2-.08);
-  box(g,.07,1.82,.12,accent,xx+w/(bays*2),1.25,-d/2-.08);
-  box(g,w/bays-.28,.09,.13,accent,xx,2.18,-d/2-.08);
+  const bayW=w/bays;
+  box(g,bayW-.38,1.65,.08,dark,xx,1.25,-d/2-.05);
+  box(g,bayW-.48,1.48,.035,glass,xx,1.28,-d/2-.09);
+  for(const side of [-1,1])box(g,.075,1.82,.12,trim,xx+side*(bayW-.28)/2,1.25,-d/2-.12);
+  box(g,bayW-.28,.09,.13,accent,xx,2.18,-d/2-.12);
+  box(g,bayW-.42,.055,.09,trim,xx,.4,-d/2-.12);
   if(h>6){
-   box(g,w/bays-.52,1.12,.08,glass,xx,4.15,-d/2-.055);
-   box(g,.08,1.2,.13,accent,xx,4.15,-d/2-.08);
-   box(g,w/bays-.35,.1,.15,accent,xx,3.55,-d/2-.08);
+   box(g,bayW-.52,1.12,.08,dark,xx,4.15,-d/2-.05);
+   box(g,bayW-.62,1.0,.035,glass,xx,4.17,-d/2-.09);
+   box(g,.08,1.2,.13,trim,xx,4.15,-d/2-.12);
+   box(g,bayW-.35,.1,.15,accent,xx,3.55,-d/2-.12);
+   box(g,bayW-.62,.045,.12,trim,xx,3.55,-d/2-.18);
+   // Shallow balcony rails and individual mullions.
+   box(g,bayW-.35,.055,.55,accent,xx,3.62,-d/2-.36);
+   for(let px=-1;px<=1;px++)box(g,.025,.45,.025,trim,xx+px*(bayW-.4)/2,3.84,-d/2-.36);
   }
  }
  box(g,Math.min(2.4,w*.6),.78,.35,accent,0,2.65,-d/2-.22);
@@ -481,9 +494,27 @@ function makeBuilding(x,z,w,d,h,wallColor,accentColor){
    const shrub=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat('#64805b'));shrub.position.set(planterX,.62,-d/2-.48);g.add(shrub);
   }
  }
+ // A distinct fascia sign and a projecting entrance canopy give each block its own identity.
+ box(g,Math.min(w*.72,4.2),.58,.18,accent,0,2.82,-d/2-.18);
+ box(g,Math.min(w*.72,4.05),.08,.24,trim,0,2.5,-d/2-.22);
+ for(let side of [-1,1])box(g,.09,.24,.3,trim,side*Math.min(w*.34,2),2.5,-d/2-.2);
+ if(w>8){
+  box(g,w*.56,.12,.78,accent,0,2.18,-d/2-.42);
+  for(let side of [-1,1])box(g,.055,.42,.055,trim,side*w*.28,1.97,-d/2-.42);
+ }
  g.position.set(x,0,z);scene.add(g);return g;
 }
 const treeSlots=[],streetLampSlots=[],buildingSlots=[];
+const foliageGeometry=(()=>{
+ const geometry=new THREE.IcosahedronGeometry(1,3),position=geometry.attributes.position;
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+  const wave=Math.sin(x*7.3+y*5.1+z*4.7)*.035+Math.sin(y*11.1-z*6.4)*.022;
+  const taper=1+wave+.035*Math.sin(x*3.2+z*8.1);
+  position.setXYZ(i,x*taper,y*taper,z*taper);
+ }
+ geometry.computeVertexNormals();return geometry;
+})();
 function makeTree(x,z,scale=1){
  const g=group();
  exteriorObstacles.push({x,z,radius:1.25*scale});
@@ -512,8 +543,11 @@ function makeTree(x,z,scale=1){
   [-.28,3.95,-.32,.58,.65,.62,leafD],[.38,3.94,.38,.58,.65,.62,leafC]
  ];
  clusters.forEach(([cx,cy,cz,sx,sy,sz,m])=>{
-  const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),m);
-  canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(sx*scale,sy*scale,sz*scale);canopy.castShadow=false;canopy.receiveShadow=false;g.add(canopy);
+  const canopy=new THREE.Mesh(foliageGeometry,m);
+  canopy.position.set((cx+Math.sin(x*1.7+cz)*.07)*scale,cy*scale,cz*scale);
+  canopy.scale.set(sx*scale*(.9+Math.random()*.2),sy*scale*(.9+Math.random()*.18),sz*scale*(.9+Math.random()*.2));
+  canopy.rotation.set(Math.random()*.22,Math.random()*Math.PI,Math.random()*.22);
+  canopy.castShadow=false;canopy.receiveShadow=false;g.add(canopy);
  });
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.52*scale,.62*scale,.2,24),mat('#9d927b'));base.position.y=.1*scale;g.add(base);
  g.position.set(x,0,z);scene.add(g);enableShadows(g);treeSlots.push({group:g,x,z,scale});return g;
@@ -674,13 +708,10 @@ function makeLoadedProduct(p){
 }
 const WORLD_ASSETS={
  shelf:{url:'https://mint.gg/free-3d-models/download/industrial-metal-shelving-unit.glb'},
- tree:{url:'https://mint.gg/free-3d-models/download/tulip-tree.glb'},
  car:{url:'https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922'},
  lamp:{url:'https://mint.gg/free-3d-models/download/modern-led-street-light.glb'},
  register:{url:'https://cdn.mint.gg/owned-artifacts/878489d1c2169d2fa4ac794e6005d7ccd695c23445d125c43054c2a29a7d658f'},
  humanMale:{url:'https://tevy.dev/models/casual-walker/v1/lod1.glb'},
- humanFemale:{url:'https://tevy.dev/models/hiker/v1/lod1.glb'},
- storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'},
 };
 function clearGeneratedGroup(root,dispose=true){
  const children=[...root.children];
@@ -737,37 +768,19 @@ function loadRealWorldModels(){
      f.priceTag=makePriceTag(f);f.group.add(f.priceTag);f.productModels=[];updateShelf(f);
     });
    }
-   if(id==='tree'){
-    treeSlots.forEach(slot=>replaceWorldModel(slot.group,gltf.scene,4.15*slot.scale));
-   }
    if(id==='lamp'){
     streetLampSlots.forEach(slot=>replaceWorldModel(slot.modelRoot,gltf.scene,5.25));
    }
    if(id==='register'){
     fixtures.filter(f=>f.type==='register').forEach(f=>replaceWorldModel(f.group,gltf.scene,.42));
    }
-   if(id==='humanMale'||id==='humanFemale'){
-    const clips=gltf.animations||[],gender=id==='humanFemale'?'female':'male';
-    if(id==='humanMale')upgradeHumanModel(avatar,gltf.scene,clips);
-    streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,clips));
-    customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
-    customerPool.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
-   }
+   if(id==='humanMale'&&avatar)upgradeHumanModel(avatar,gltf.scene,gltf.animations||[]);
    if(id==='car'){
     exteriorCars.forEach(car=>{
      const fitted=fitExternalModel(gltf.scene,1.48);
      clearGeneratedGroup(car.group);car.group.add(fitted.model);
      car.group.rotation.y=car.speed>0?Math.PI/2:-Math.PI/2;
     });
-   }
-   if(id==='storefront'){
-    buildingSlots.forEach(slot=>{
-     scene.remove(slot.group);
-     const index=exteriorObstacles.indexOf(slot.obstacle);if(index>=0)exteriorObstacles.splice(index,1);
-    });
-    const fitted=fitExternalModel(gltf.scene,7.5),store=group();store.add(fitted.model);
-    store.position.set(0,0,33);store.rotation.y=Math.PI;enableShadows(store);
-    exteriorObstacles.push({x:0,z:33,width:fitted.width,depth:fitted.depth});
    }
   },undefined,()=>{});
  });
@@ -1143,24 +1156,56 @@ function nextDay(){
 }
 function openStore(){
  if(state.storeOpen){state.storeOpen=false;sync();notify('تم إغلاق المتجر');return}
- state.storeOpen=true;spawnClock=1.7;sync();
- notify(getShelves().some(f=>f.productId&&f.stock>0)?'افتُتح المتجر · العملاء يتسوقون والدفع الذاتي يعمل':'افتُتح المتجر · الزوار يدخلون؛ جهّز المنتجات لبدء البيع');
+ state.storeOpen=true;spawnClock=2.15;sync();
+ notify(getShelves().some(f=>f.productId&&f.stock>0)?'افتُتح المتجر · بدأ استقبال المتسوقين':'افتُتح المتجر · الزوار يدخلون، جهّز الرفوف للبيع');
 }
+let humanVariantSequence=0;
 function makeHuman(clothing,skinColor,hairColor){
- const root=group();
- const skin=mat(skinColor||'#b98260',.88),cloth=mat(clothing,.8),pants=mat('#344452',.9),hair=mat(hairColor||'#342b26',.94),shoe=mat('#252e34',.58,.08);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.49,9,24),cloth);torso.position.y=1.12;root.add(torso);
- const shoulders=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),cloth);shoulders.scale.set(.31,.18,.205);shoulders.position.set(0,1.39,0);root.add(shoulders);
- const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.17,5,16),pants);pelvis.position.y=.77;pelvis.scale.set(1,.78,.72);root.add(pelvis);
+ const root=group(),variant=humanVariantSequence++%8;
+ const profile=[
+  [1,1,1],[.92,1.08,.94],[1.12,.98,1.06],[.95,.91,.98],
+  [1.04,1.02,.92],[.98,1.13,1.02],[1.1,.94,.96],[.9,1.04,1.08]
+ ][variant];
+ root.scale.set(profile[0],profile[1],profile[2]);
+ const skin=mat(skinColor||'#b98260',.88),cloth=mat(clothing,.8),pants=mat(['#344452','#3d4249','#4b3b35','#344b43'][variant%4],.9),hair=mat(hairColor||'#342b26',.94),shoe=mat('#252e34',.58,.08);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.49,12,28),cloth);torso.position.y=1.12;torso.scale.set(variant%3===2?1.12:.94,1,1);root.add(torso);
+ const shoulders=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),cloth);shoulders.scale.set(variant%3===2?.35:.29,.18,.22);shoulders.position.set(0,1.39,0);root.add(shoulders);
+ const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.17,8,20),pants);pelvis.position.y=.77;pelvis.scale.set(variant%4===3?1.12:.92,.78,.76);root.add(pelvis);
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.073,.084,.17,18),skin);neck.position.y=1.51;root.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.205,32,24),skin);head.scale.set(.93,1.12,.91);head.position.y=1.73;root.add(head);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.205,36,28),skin);head.scale.set(.93*profile[2],1.12,.91);head.position.y=1.73;root.add(head);
  // Ears, hairline, sideburns and a shaped fringe.
  for(const side of [-1,1]){
   const ear=new THREE.Mesh(new THREE.SphereGeometry(.052,16,12),skin);ear.scale.set(.62,1,.7);ear.position.set(side*.194,1.72,0);root.add(ear);
   const sideburn=new THREE.Mesh(new THREE.SphereGeometry(.06,14,10),hair);sideburn.scale.set(.55,1.35,.72);sideburn.position.set(side*.17,1.79,.045);root.add(sideburn);
  }
  const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.212,32,20,0,Math.PI*2,0,Math.PI*.55),hair);hairCap.position.y=1.8;root.add(hairCap);
- const fringe=new THREE.Mesh(new THREE.SphereGeometry(.13,20,14),hair);fringe.scale.set(1.25,.38,.75);fringe.position.set(0,1.86,.16);root.add(fringe);
+ const fringe=new THREE.Mesh(new THREE.SphereGeometry(.13,24,16),hair);fringe.scale.set(1.25,.38,.75);fringe.position.set(0,1.86,.16);root.add(fringe);
+ // Distinct accessories and hairstyles make the crowd read as individual people.
+ if(variant===0){
+  const cap=mat('#263d4b',.72),top=new THREE.Mesh(new THREE.SphereGeometry(.218,24,14,0,Math.PI*2,0,Math.PI*.52),cap);top.position.y=1.83;root.add(top);
+  box(root,.32,.035,.2,cap,0,1.82,.16);
+ }else if(variant===1){
+  const pony=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.2,6,12),hair);pony.position.set(0,1.63,-.17);pony.rotation.x=-.32;root.add(pony);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,7,28),mat('#c49a66'));band.position.y=1.79;root.add(band);
+ }else if(variant===2){
+  const backHair=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),hair);backHair.scale.set(1,1.45,.65);backHair.position.set(0,1.62,-.105);root.add(backHair);
+  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.105,.04,8,24),mat('#c38d58'));scarf.position.y=1.48;root.add(scarf);
+ }else if(variant===3){
+  const bun=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),hair);bun.position.set(0,1.96,-.05);root.add(bun);
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(.25,24,18),cloth);hood.scale.set(1,.86,.55);hood.position.set(0,1.37,-.12);root.add(hood);
+ }else if(variant===4){
+  const beanie=mat('#9c6950',.88),hat=new THREE.Mesh(new THREE.SphereGeometry(.22,24,16),beanie);hat.scale.y=.58;hat.position.y=1.91;root.add(hat);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,8,24),beanie);band.position.y=1.82;root.add(band);
+ }else if(variant===5){
+  const hairBack=new THREE.Mesh(new THREE.SphereGeometry(.2,22,16),hair);hairBack.scale.set(.9,1.6,.54);hairBack.position.set(0,1.62,-.12);root.add(hairBack);
+  box(root,.39,.055,.035,mat('#e0c17c'),0,1.78,.18);
+ }else if(variant===6){
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(.27,24,16),cloth);hood.scale.set(1,.9,.55);hood.position.set(0,1.37,-.13);root.add(hood);
+  box(root,.025,.47,.025,mat('#d2d7cf'),0,1.12,.24);
+ }else{
+  const headband=new THREE.Mesh(new THREE.TorusGeometry(.206,.025,8,24),mat('#728f80'));headband.position.y=1.8;root.add(headband);
+  const bun=new THREE.Mesh(new THREE.SphereGeometry(.095,16,12),hair);bun.position.set(0,1.9,-.14);root.add(bun);
+ }
  // Face: eye whites, irises, brows, nose, ears and a subtle mouth.
  for(const x of [-.078,.078]){
   const white=new THREE.Mesh(new THREE.SphereGeometry(.031,14,12),mat('#f4eee4',.45));white.scale.set(1,.72,.45);white.position.set(x,1.755,.174);root.add(white);
@@ -1177,8 +1222,19 @@ function makeHuman(clothing,skinColor,hairColor){
   const button=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),mat('#e1d6b8'));button.position.set(0,y,.248);root.add(button);
  }
  for(const side of [-1,1]){
-  const pocket=box(root,.115,.13,.018,cloth,side*.125,1.18,.225);
-  const pocketFlap=box(root,.12,.026,.022,mat('#d0d5cb'),side*.125,1.25,.236);
+  box(root,.115,.13,.018,cloth,side*.125,1.18,.225);
+  box(root,.12,.026,.022,mat('#d0d5cb'),side*.125,1.25,.236);
+ }
+ if(variant===0||variant===3){
+  const pack=mat(variant===0?'#304a5a':'#825b45',.9);
+  box(root,.34,.42,.16,pack,0,1.12,-.22);
+  for(const side of [-1,1])box(root,.045,.42,.04,pack,side*.19,1.2,-.12);
+ }else if(variant===1||variant===5){
+  const bag=mat(variant===1?'#7d514a':'#4c5d75',.8);
+  box(root,.29,.28,.12,bag,.28,.91,.12);
+  const strap=box(root,.045,.66,.04,bag,.19,1.21,.14);strap.rotation.z=-.42;
+ }else{
+  box(root,.35,.075,.018,mat(variant===2?'#d2b36e':'#d9e0d8',.75),0,1.04,.238);
  }
  const limb=(side,isArm)=>{
   const pivot=group(root);pivot.position.set(side*(isArm?.285:.125),isArm?1.31:.72,0);
@@ -1203,7 +1259,7 @@ function makeHuman(clothing,skinColor,hairColor){
  const leftArm=limb(-1,true),rightArm=limb(1,true),leftLeg=limb(-1,false),rightLeg=limb(1,false);
  const fallbackParts=[...root.children];
  const assetRoot=group(root);
- return {root,leftArm,rightArm,leftLeg,rightLeg,fallbackParts,assetRoot,mixer:null,walkAction:null,idleAction:null,currentAction:null,importedStatic:false};
+ return {root,leftArm,rightArm,leftLeg,rightLeg,fallbackParts,assetRoot,variant,interacting:false,mixer:null,walkAction:null,idleAction:null,currentAction:null,importedStatic:false};
 }
 const streetPedestrians=[];
 function makeStreetPedestrians(){
@@ -1214,16 +1270,21 @@ function makeStreetPedestrians(){
   streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?1.85:2.0,direction:i%2?-1:1});
  });
 }
-makeStreetPedestrians();
-const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);enableShadows(avatar.root);avatar.root.position.set(0,0,4);
+// The old fixed sidewalk crowd never entered the shop; shoppers now populate the street when the store opens.
+const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);enableShadows(avatar.root);avatar.root.position.set(0,0,-2.6);
 const player=avatar.root;
-if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Math.min(Number(state.playerPosition.cameraDistance??3.45),3.8),2.65,4.8);view=state.playerPosition.view==='first'?'first':'third'}
+if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??-2.6));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.08);cameraDistance=clamp(Math.min(Number(state.playerPosition.cameraDistance??3.45),3.8),2.65,4.8);view=state.playerPosition.view==='first'?'first':'third'}
+if(!state.startViewAdjusted){
+ if(player.position.z>2.2||player.position.z<-7){player.position.set(0,0,-2.6);yaw=0;pitch=.08}
+ state.startViewAdjusted=true;
+}
 let animTime=0;
 function animateHuman(h,amount,time){
  const swing=Math.sin(time*10)*amount;
  h.leftArm.pivot.rotation.x=swing*.8;h.rightArm.pivot.rotation.x=-swing*.8;
  h.leftLeg.pivot.rotation.x=-swing;h.rightLeg.pivot.rotation.x=swing;
  h.leftArm.lower.rotation.x=-.12;h.rightArm.lower.rotation.x=-.12;
+ if(h.interacting){h.rightArm.pivot.rotation.x=-.75;h.rightArm.lower.rotation.x=-.95;h.leftArm.pivot.rotation.x=-.28}
 }
 function driveHuman(h,moving,dt,time){
  if(h.mixer){
@@ -1255,14 +1316,20 @@ function makeShopper(){
   c.basketGoods.clear();c.basketGoods.visible=false;
   return c;
  }
- const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
+ const palettes=[
+  ['#405f78','#c88f6c','#34251f'],['#8b654b','#a96f56','#29242a'],['#55735c','#d1a17d','#5b4338'],
+  ['#4d657a','#b98465','#332a29'],['#79546e','#a87458','#382b2d'],['#a26c42','#d7ad8a','#4a3026'],
+  ['#65727d','#9c684f','#30251f'],['#4e776f','#c18d70','#3c2c2a']
+ ];
  const p=palettes[Math.floor(Math.random()*palettes.length)];
- const gender=Math.random()<.38?'female':'male';
- const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()*2-1)*1.35,0,10.9+Math.random()*.45);
- const humanAsset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
- if(humanAsset)upgradeHumanModel(h,humanAsset,loadedWorldClips.get(gender==='female'?'humanFemale':'humanMale')||[]);
+ const skins=['#c88f6c','#a96f56','#d1a17d','#b98465','#a87458','#d7ad8a','#9c684f','#bd896a'];
+ const hairs=['#34251f','#29242a','#5b4338','#332a29','#382b2d','#4a3026','#30251f','#3c2c2a'];
+ const gender=Math.random()<.46?'female':'male';
+ const h=makeHuman(p[0],skins[Math.floor(Math.random()*skins.length)],hairs[Math.floor(Math.random()*hairs.length)]);
+ scene.add(h.root);enableShadows(h.root);
+ h.root.position.set((Math.random()*2-1)*1.7,0,10.55+Math.random()*.55);
  const basket=group(h.root);basket.position.set(.37,.73,.06);
- const basketMat=mat('#526d7d',.58,.22);
+ const basketMat=mat(['#526d7d','#80634b','#617c67','#6c5b80'][h.variant%4],.58,.22);
  box(basket,.34,.2,.25,basketMat,0,0,0);
  for(const x of [-.15,.15])box(basket,.025,.24,.025,mat('#aebbc0',.4,.4),x,.16,0);
  const basketGoods=group(basket);basketGoods.position.y=.17;basketGoods.visible=false;
@@ -1396,7 +1463,7 @@ function registerApproach(){
  return {x:t.x,z:t.z+1.75};
 }
 function spawnCustomer(){
- if(!state.storeOpen||customers.length>=9)return;
+ if(!state.storeOpen||customers.length>=6)return;
  const available=getShelves().filter(f=>{
   const p=productById(f.productId);
   return p&&f.stock>0&&p.price<=p.reference*1.65;
@@ -1429,6 +1496,7 @@ function updateCustomers(dt){
   }else if(c.state==='stuck'){
    c.timer-=dt;if(c.timer<=0){moveCustomer(c,{x:0,z:11.35},'leave')}
   }else if(c.state==='shopping'){
+   c.human.interacting=true;
    c.timer-=dt;if(c.timer<=0){
     const f=c.target,p=f?productById(f.productId):null;
     if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
@@ -1439,7 +1507,9 @@ function updateCustomers(dt){
       for(let item=0;item<qty;item++){const sample=makeProduct(p);sample.scale.setScalar(.25);sample.position.set((item%2)*.11-.055,.02,Math.floor(item/2)*.08-.03);c.basketGoods.add(sample)}
       c.basketGoods.visible=true;
      }
-     updateShelf(f);moveCustomer(c,registerApproach(),'queue');sync();
+     updateShelf(f);
+     moveCustomer(c,registerApproach(),'queue');
+     sync();notify('عميل أخذ '+qty+' من '+p.name+' ويتجه إلى الدفع');
     }else moveCustomer(c,{x:0,z:11.35},'leave');
    }
   }else if(c.state==='queue'){
@@ -1453,16 +1523,17 @@ function updateCustomers(dt){
     customers.splice(i,1);if(customerPool.length<8)customerPool.push(c);
    }
   }
+  if(c.state!=='shopping')c.human.interacting=false;
   driveHuman(c.human,c.state==='walking',dt,animTime+i);
  }
  if(checkoutQueue.length){
   cashierClock+=dt;
-  const interval=state.staff>0?1.15:1.65;
+  const interval=state.staff>0?1.0:1.3;
   if(cashierClock>=interval){cashierClock=0;processCheckout(true,'cash')}
  }else cashierClock=0;
  if(state.storeOpen){
   spawnClock+=dt;
-  if(spawnClock>2.2){spawnClock=0;spawnCustomer()}
+  if(spawnClock>1.65){spawnClock=0;spawnCustomer()}
  }
 }
 function queuePosition(index){
@@ -1650,6 +1721,11 @@ function animate(now){
   const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,1.92-pitch*.9,player.position.z-Math.cos(yaw)*radius*cp);
   camera.position.lerp(desired,.28);camera.lookAt(player.position.x,1.22+pitch*1.2,player.position.z);
  }
+ const doorsOpen=state.storeOpen||Math.abs(player.position.z-8.12)<2.1||customers.some(c=>Math.abs(c.root.position.z-8.12)<2.2);
+ entranceDoors.forEach(door=>{
+  const targetX=doorsOpen?door.openX:door.closedX;
+  door.panel.position.x=THREE.MathUtils.lerp(door.panel.position.x,targetX,Math.min(1,dt*7));
+ });
  renderer.render(scene,camera);
  window.__MM_FIRST_FRAME__=true;
  window.__MM_BOOT_STAGE__='جاهز';
