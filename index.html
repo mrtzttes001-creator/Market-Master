@@ -555,15 +555,9 @@ const PRODUCT_ASSETS={
 const productLoader=new GLTFLoader();
 function makeLoadedProduct(p){
  const source=loadedProductAssets.get(p.id);if(!source)return null;
+ // Product meshes share immutable GLB geometry/materials between shelf instances to reduce mobile memory use.
  const wrapper=group(),model=source.clone(true);
- model.traverse(o=>{
-  if(o.isMesh){
-   o.geometry=o.geometry.clone();
-   if(Array.isArray(o.material))o.material=o.material.map(m=>m.clone());
-   else o.material=o.material.clone();
-   o.castShadow=true;o.receiveShadow=true;
-  }
- });
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
  const factor=(PRODUCT_ASSETS[p.id]?.height||.25)/Math.max(.001,size.y);
  model.scale.setScalar(factor);
@@ -920,7 +914,7 @@ function updatePriceTag(f){
 }
 function makePriceTag(f){const holder=group();const plane=new THREE.Mesh(new THREE.PlaneGeometry(.85,.28),new THREE.MeshBasicMaterial({color:'#fff4d8'}));holder.add(plane);holder.position.set(0,.12,(f.depth||1)/2+.05);return holder}
 function updateShelf(f){
- if(f.productModels){f.productModels.forEach(m=>{f.group.remove(m);m.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(mat=>mat.dispose());else if(o.material)o.material.dispose()}})});f.productModels=[]}
+ if(f.productModels){f.productModels.forEach(m=>f.group.remove(m));f.productModels=[]}
  else f.productModels=[];
  const p=productById(f.productId);if(!p||!f.stock){updatePriceTag(f);return}
  const capacity=12,display=Math.min(f.stock,capacity),positions=[];
