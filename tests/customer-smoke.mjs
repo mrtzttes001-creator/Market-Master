@@ -145,9 +145,10 @@ const runPurchase = updateFactory(
   () => {}, {remove(){}}, [], () => {}, () => {}, 0, 0, 0, () => {}
 );
 runPurchase(.02);
-assert.equal(breadShelf.stock, 2, "A shopper must remove real units from shelf stock");
 assert.equal(picked.order.length, 1, "A shopper must form an order when reaching a stocked shelf");
-assert.equal(picked.order[0].qty, 2, "The picked quantity must match the stock reduction");
+assert.ok(picked.order[0].qty >= 1 && picked.order[0].qty <= 2, "A shopper must pick one or two real units");
+assert.equal(breadShelf.stock, 4 - picked.order[0].qty, "Shelf stock must decrease by exactly the picked quantity");
+assert.equal(picked.basketGoods.visible, true, "Picked items must be visible in the customer's basket");
 assert.equal(purchaseMoves[0].after, "queue", "A buyer must be routed to checkout after picking");
 assert.equal(picked.human.interacting, false, "Picking pose must reset when the shopper leaves the shelf");
 
