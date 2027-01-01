@@ -79,37 +79,111 @@ body.placing .hint{display:none}
  .cards{grid-template-columns:1fr 1fr}.panel{padding:12px;max-height:90vh}.panel h2{font-size:17px}
 }
 @media(max-width:370px){.sidebar{width:104px}.sidebar button{font-size:9px;padding:5px}.objective{width:120px}.brand{font-size:10px}.touch-action{width:52px;height:55px;min-height:55px}}
+
+/* Game presentation refresh */
+.topbar{left:10px;right:10px;top:max(8px,env(safe-area-inset-top));align-items:center;gap:8px;flex-wrap:nowrap}
+.brand{font-size:13px;padding:8px 10px;letter-spacing:.4px}
+.stats{justify-content:flex-start;overflow:hidden;gap:5px}
+.stat{padding:7px 9px;font-size:11px}
+.top-actions{margin-inline-start:auto;display:flex;gap:5px;padding:5px}
+.top-actions button{min-height:39px;padding:6px 10px;font-size:11px;white-space:nowrap}
+.sidebar,.objective{display:none!important}
+.hint{display:none!important}
+.game-menu{position:fixed;z-index:18;top:62px;right:10px;width:min(290px,calc(100vw - 20px));display:none;background:#f0ede4;border:1px solid #b8b5a8;border-radius:16px;padding:12px;color:#25333c;box-shadow:0 14px 38px #172a363b}
+.game-menu.open{display:block}
+.menu-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.menu-head b{font-size:14px;color:#263d49}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.menu-grid button{background:#dfe4df;color:#263942;border:1px solid #bbc8c3;min-height:44px;font-size:12px}
+.menu-grid button.primary{background:#6d8c77;color:white;border-color:#6d8c77}
+.menu-head button{background:#e4e0d6;color:#30424c;border-color:#c7c1b4;min-height:34px}
+#fullscreenBtn,#characterBtn,#viewBtn,#menuBtn{background:#e8ece7;color:#2d4148;border:1px solid #c1cbc5}
+#buildStatus{background:#f3f0e7;border-color:#a8b8ac;color:#344c45;font-weight:750}
+.panelwrap{background:#24352d88;backdrop-filter:blur(5px)}
+.panel{background:#f2f0e8;color:#2e3b3d;border:1px solid #c8c8b8;box-shadow:0 20px 60px #25342b4a}
+.panelhead{background:#f2f0e8}
+.panel h2{color:#2d453c}
+.panel h3{color:#607d68}
+.card{background:#e7eae3;border-color:#c4cec3;color:#30413e}
+.card small,.muted{color:#63736d}
+.row{border-color:#d2d8ce}
+.notice{display:none!important}
+.product-row,.furniture-row{border-color:#d5dbd1}
+.field input,.field select{background:#fff;color:#30413e;border-color:#c5cec4}
+.row-actions button,.product-row button,.panel button{border-radius:10px}
+.panel button{background:#dfe6df;color:#334a40;border-color:#c0ccc1}
+.panel button.primary{background:#66856e;color:white;border-color:#66856e}
+.panel a{display:inline-block;color:#436b57;font-size:10px;margin-top:3px}
+.rotate-notice{display:none}
+.rotate-card{background:#f0eee6;color:#30423c;border:1px solid #c2cbbf;border-radius:18px;padding:23px;max-width:280px;text-align:center;box-shadow:0 20px 55px #172a3644}
+.rotate-card p{color:#69776f;font-size:12px;margin:7px 0 14px}
+.rotate-symbol{font-size:36px;color:#698b72;margin-bottom:6px}
+.rotate-card button{background:#698b72;color:white;border:0;width:100%}
+body.placing .joystick,body.placing .action-controls{display:none!important}
+body.placing .build-controls{display:flex}
+body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
+@media(max-width:760px){
+ .topbar{left:6px;right:6px;top:max(5px,env(safe-area-inset-top));gap:4px}
+ .brand{font-size:10px;padding:6px 7px}
+ .stats{flex:1;gap:3px;min-width:0}
+ .stat{font-size:9px;padding:5px 6px}
+ .stat b{font-size:10px}
+ .top-actions{gap:3px;padding:3px}
+ .top-actions button{font-size:9px;min-height:34px;padding:5px 6px}
+ .game-menu{top:52px;right:6px;width:min(260px,calc(100vw - 12px));padding:10px}
+ .menu-grid button{min-height:42px;font-size:11px}
+ .panel{width:min(600px,calc(100vw - 16px));max-height:88vh;padding:11px}
+ .panelhead{top:-11px}
+ .rotate-notice{display:none}
+ .action-controls{bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px))}
+ .joystick{bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px))}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .rotate-notice{position:fixed;z-index:50;inset:0;background:#e9e8de;display:flex;align-items:center;justify-content:center;padding:20px}
+ .topbar,.game-menu,.joystick,.action-controls,.build-controls,.panelwrap{visibility:hidden}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .topbar{top:4px}
+ .brand{font-size:10px;padding:5px 7px}
+ .stats .stat{padding:4px 7px}
+ .top-actions button{min-height:32px;padding:4px 8px}
+ .joystick{width:112px;height:112px;left:13px;bottom:12px}
+ .joy-knob{left:32px;top:32px;width:48px;height:48px}
+ .action-controls{right:12px;bottom:12px}
+ .touch-action{width:55px;height:55px;min-height:55px;font-size:9px}
+ .build-controls{bottom:10px}
+}
+
 </style>
 </head>
 <body>
 <div id="game"></div>
 <header class="topbar">
- <div class="brand">MARKET MASTER<small>STORE SIMULATOR</small></div>
+ <div class="brand">MARKET MASTER</div>
  <div class="stats">
   <div class="stat">الرصيد <b id="cash">450.00 د.أ</b></div>
   <div class="stat">اليوم <b id="day">1</b></div>
-  <div class="stat">مبيعات اليوم <b id="daySales">0.00</b></div>
-  <div class="stat">العملاء <b id="served">0</b></div>
+  <div class="stat">المبيعات <b id="daySales">0.00 د.أ</b></div>
  </div>
  <div class="top-actions">
-  <button id="viewBtn">منظور أول</button>
-  <button id="storeToggle" class="primary">المتجر مغلق</button>
+  <button id="viewBtn" title="تغيير المنظور">المنظور</button>
+  <button id="characterBtn" title="إظهار أو إخفاء الشخصية">الشخصية</button>
+  <button id="fullscreenBtn" title="ملء الشاشة">ملء الشاشة</button>
+  <button id="menuBtn" title="القائمة">القائمة</button>
  </div>
 </header>
-<nav class="sidebar">
- <button data-panel="build"><span>＋</span> البناء والأثاث</button>
- <button data-panel="suppliers"><span>▤</span> الموردون</button>
- <button data-panel="inventory"><span>▦</span> المخزون والأسعار</button>
- <button data-panel="cashier"><span>▣</span> الكاشير</button>
- <button data-panel="finance"><span>◫</span> المالية</button>
-</nav>
-<aside class="objective">
- <h3>خطوات افتتاح متجرك</h3>
- <b id="missionText">اشترِ أول رف وضعه في مكان مناسب</b>
- <div class="progress"><i id="missionBar"></i></div>
- <p id="missionHint">ابدأ من البناء والأثاث. الغرفة فارغة باستثناء طاولة العمل.</p>
-</aside>
-<div class="hint" id="hint">العصا اليسرى للحركة · اسحب يمين الشاشة للنظر حولك</div>
+<div class="game-menu" id="gameMenu">
+ <div class="menu-head"><b>إدارة المتجر</b><button id="closeMenu">إغلاق</button></div>
+ <div class="menu-grid">
+  <button data-panel="build">الأثاث والبناء</button>
+  <button data-panel="suppliers">الموردون</button>
+  <button data-panel="inventory">المنتجات والأسعار</button>
+  <button data-panel="cashier">الكاشير</button>
+  <button data-panel="finance">المالية</button>
+  <button id="storeToggle" class="primary">افتتاح المتجر</button>
+ </div>
+</div>
+<div class="hint" id="hint"></div>
 <div class="crosshair" id="crosshair"></div>
 <div class="joystick" id="joystick" aria-label="عصا الحركة">
  <div class="joy-base"><div class="joy-knob" id="joyKnob"></div></div>
@@ -124,6 +198,9 @@ body.placing .hint{display:none}
  <button id="cancelPlace">إلغاء</button>
 </div>
 <div id="buildStatus">حرّك القطعة إلى مكان مناسب ثم اضغط تثبيت</div>
+<div class="rotate-notice" id="rotateNotice">
+ <div class="rotate-card"><div class="rotate-symbol">↻</div><b>أدر الهاتف للوضع الأفقي</b><p>تم تصميم اللعبة للعب بالعرض.</p><button class="primary" id="orientationBtn">تفعيل الوضع الأفقي</button></div>
+</div>
 <div class="panelwrap" id="panelWrap">
  <section class="panel">
   <div class="panelhead"><h2 id="panelTitle">الإدارة</h2><button id="closePanel">إغلاق</button></div>
