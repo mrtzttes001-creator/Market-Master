@@ -600,6 +600,7 @@ function makeProduct(p){
   box(g,.15,.05,.15,mat('#e6d9b7'),0,.48,0);
  }
  g.scale.setScalar(p.type==='apple'?.82:.72);
+ enableShadows(g);
  return g;
 }
 function canvasSign(title,sub){
@@ -779,7 +780,7 @@ function updatePriceTag(f){
 }
 function makePriceTag(f){const holder=group();const plane=new THREE.Mesh(new THREE.PlaneGeometry(.85,.28),new THREE.MeshBasicMaterial({color:'#fff4d8'}));holder.add(plane);holder.position.set(0,.12,(f.depth||1)/2+.05);return holder}
 function updateShelf(f){
- if(f.productModels){f.productModels.forEach(m=>{f.group.remove(m);m.traverse(o=>{if(o.isMesh){o.geometry.dispose()}})});f.productModels=[]}
+ if(f.productModels){f.productModels.forEach(m=>{f.group.remove(m);m.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(mat=>mat.dispose());else if(o.material)o.material.dispose()}})});f.productModels=[]}
  else f.productModels=[];
  const p=productById(f.productId);if(!p||!f.stock){updatePriceTag(f);return}
  const capacity=12,display=Math.min(f.stock,capacity),positions=[];
@@ -975,7 +976,7 @@ setView(view);
 function makeShopper(){
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
  const p=palettes[Math.floor(Math.random()*palettes.length)];
- const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
+ const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
  const basket=group(h.root);basket.position.set(.37,.73,.06);
  const basketMat=mat('#526d7d',.58,.22);
  box(basket,.34,.2,.25,basketMat,0,0,0);
