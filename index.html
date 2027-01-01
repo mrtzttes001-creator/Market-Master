@@ -1101,7 +1101,7 @@ function makeStreetPedestrians(){
  const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,24.2]];
  spots.forEach(([x,z],i)=>{
   const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);enableShadows(human.root);human.root.position.set(x,0,z);
-  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?.84:.92,direction:i%2?-1:1});
+  streetPedestrians.push({human,gender:i===1?'female':'male',baseX:x,baseZ:z,phase:i*1.7,speed:i%2?.98:1.05,direction:i%2?-1:1});
  });
 }
 makeStreetPedestrians();
@@ -1252,7 +1252,7 @@ function updateCustomers(dt){
    const dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
    if(dist<.12){c.routeIndex++;if(c.routeIndex>=c.route.length)finishCustomerRoute(c)}
    else{
-    const step=Math.min(dist,2.05*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
+    const step=Math.min(dist,2.65*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;
      const heading=Math.atan2(dx,dz),turn=Math.atan2(Math.sin(heading-c.root.rotation.y),Math.cos(heading-c.root.rotation.y));c.root.rotation.y+=turn*Math.min(1,dt*9);
    }
   }else if(c.state==='stuck'){
