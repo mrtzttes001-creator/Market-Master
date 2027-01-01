@@ -242,10 +242,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c8d0');scene.fog=new THREE.Fog('#b9c8d0',24,48);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,90);
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
-const sun=new THREE.DirectionalLight(0xffebd1,2.2);sun.position.set(-6,13,8);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<760?768:1280,innerWidth<760?768:1280);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function texturedSurface(base,grain,count=700,roughness=.92,bump=.028){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
@@ -272,8 +272,9 @@ const mats={
  wall:mat('#e4e1d9'),floor:mat('#b9b5aa'),trim:mat('#9ba8ae'),wood:mat('#9a754f'),metal:mat('#667782',.42,.55),
  dark:mat('#263746'),gold:mat('#c79749',.48,.35),glass:mat('#9cc8d4',.24,.1)
 };
-function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
+function enableShadows(root){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root}
 function makeRoom(){
  const tile=surface.tile,plaster=surface.plaster,frame=mat('#9b9b8b',.72),windowGlass=mat('#91b5c0',.2,.18);
  box(scene,18,.25,16,tile,0,-.17,0);
@@ -388,7 +389,7 @@ function makeTree(x,z,scale=1){
   canopy.position.set(cx*scale,cy*scale,cz*scale);canopy.scale.set(sx*scale,sy*scale,sz*scale);g.add(canopy);
  });
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.52*scale,.62*scale,.2,24),mat('#9d927b'));base.position.y=.1*scale;g.add(base);
- g.position.set(x,0,z);scene.add(g);return g;
+ g.position.set(x,0,z);scene.add(g);enableShadows(g);return g;
 }
 function makeStreetLamp(x,z){
  const g=group(),poleMat=mat('#4b5556',.38,.65);
@@ -445,7 +446,7 @@ function makeCar(x,z,color,speed){
   const tail=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.08),mat('#a7443d',.28));tail.position.set(1.82,.62,side);g.add(tail);
  }
  box(g,.32,.13,.025,mat('#e9e7db'),-1.91,.43,0);
- g.position.set(x,0,z);scene.add(g);return {group:g,speed};
+ g.position.set(x,0,z);scene.add(g);g.rotation.y=speed>0?Math.PI:0;enableShadows(g);return {group:g,speed};
 }
 function makeExterior(){
  const grass=surface.grass,asphalt=surface.asphalt,sidewalk=surface.sidewalk,curb=mat('#a5a69d',.88),line=mat('#ece5d1',.88);
@@ -901,12 +902,12 @@ function makeStreetPedestrians(){
  const looks=[['#526d7d','#c58b68','#30241f'],['#75604c','#a66e52','#282421'],['#65785c','#d0a17b','#494039'],['#68728a','#b98465','#332a29']];
  const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,25.3]];
  spots.forEach(([x,z],i)=>{
-  const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);human.root.position.set(x,0,z);
+  const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);enableShadows(human.root);human.root.position.set(x,0,z);
   streetPedestrians.push({human,baseX:x,baseZ:z,phase:i*1.7,speed:i%2?-.42:.34});
  });
 }
 makeStreetPedestrians();
-const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);avatar.root.position.set(0,0,4);
+const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);enableShadows(avatar.root);avatar.root.position.set(0,0,4);
 const player=avatar.root;
 if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Number(state.playerPosition.cameraDistance??5),3.2,7.5);view=state.playerPosition.view==='first'?'first':'third'}
 let animTime=0;
@@ -1165,7 +1166,7 @@ function animate(now){
   }else animateHuman(avatar,0,animTime);
  }
  if(view==='first'){
-  camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(-pitch,yaw+Math.PI,0);
+  camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw+Math.PI,0);
  }else{
   const radius=cameraDistance,cp=Math.cos(pitch);
   const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,2.35-pitch*1.25,player.position.z-Math.cos(yaw)*radius*cp);
@@ -1210,7 +1211,7 @@ function cleanupRestore(){
 }
 cleanupRestore();sync();
 requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight)});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body>
