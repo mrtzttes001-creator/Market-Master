@@ -367,7 +367,7 @@ function ceramicTileSurface(){
  }
  ctx.strokeStyle='rgba(76,80,75,.36)';ctx.lineWidth=4;
  for(let p=0;p<=512;p+=size){ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,512);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(512,p);ctx.stroke()}
- for(let i=0;i<2600;i++){ctx.fillStyle='rgba(55,57,53,'+(Math.random()*.045)+')';ctx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2)}
+ for(let i=0;i<2600;i++){ctx.fillStyle='rgba(55,57,53,'+(Math.random()*.045)+')';ctx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2)}
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(7,6);texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.012,roughness:.42,metalness:.015});
 }
