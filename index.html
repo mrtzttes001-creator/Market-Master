@@ -1056,8 +1056,8 @@ function nextDay(){
 }
 function openStore(){
  if(state.storeOpen){state.storeOpen=false;sync();notify('تم إغلاق المتجر');return}
- if(!getShelves().some(f=>f.productId&&f.stock>0)){notify('ضع منتجاً واحداً على الأقل على الرف ثم افتح المتجر');return}
- state.storeOpen=true;spawnClock=2.3;sync();notify('افتُتح المتجر · بدأ استقبال العملاء والدفع الذاتي');
+ if(!getShelves().length){notify('اشترِ رفاً واحداً على الأقل ثم افتح المتجر');return}
+ state.storeOpen=true;spawnClock=2.3;sync();notify('افتُتح المتجر · العملاء يدخلون؛ المبيعات تبدأ عند توفر مخزون');
 }
 function makeHuman(clothing,skinColor,hairColor){
  const root=group();
@@ -1130,7 +1130,7 @@ function makeStreetPedestrians(){
 makeStreetPedestrians();
 const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);enableShadows(avatar.root);avatar.root.position.set(0,0,4);
 const player=avatar.root;
-if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Math.min(Number(state.playerPosition.cameraDistance??3.45),4.2),2.65,4.8);view=state.playerPosition.view==='first'?'first':'third'}
+if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Math.min(Number(state.playerPosition.cameraDistance??3.45),3.8),2.65,4.8);view=state.playerPosition.view==='first'?'first':'third'}
 let animTime=0;
 function animateHuman(h,amount,time){
  const swing=Math.sin(time*10)*amount;
@@ -1309,10 +1309,12 @@ function registerApproach(){
  return {x:t.x,z:t.z+1.75};
 }
 function spawnCustomer(){
- const available=getShelves().filter(f=>{const p=productById(f.productId);return p&&f.stock>0&&p.price<=p.reference*1.65});
- if(!state.storeOpen||!available.length||customers.length>=7)return;
+ const shelvesToBrowse=getShelves();
+ if(!state.storeOpen||!shelvesToBrowse.length||customers.length>=7)return;
+ const available=shelvesToBrowse.filter(f=>{const p=productById(f.productId);return p&&f.stock>0&&p.price<=p.reference*1.65});
  const c=makeShopper();customers.push(c);
- const target=available[Math.floor(Math.random()*available.length)];
+ const pool=available.length?available:shelvesToBrowse;
+ const target=pool[Math.floor(Math.random()*pool.length)];
  c.target=target;moveCustomer(c,shelfApproach(target),'shopping');
 }
 function updateCustomers(dt){
