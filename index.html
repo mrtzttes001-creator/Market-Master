@@ -8,379 +8,749 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>Market Master — محاكي إدارة المتاجر</title>
+<title>Market Master — محاكي المتجر</title>
 <style>
-.product-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #304b63;flex-wrap:wrap}.product-info{display:flex;align-items:center;gap:9px;min-width:130px;flex:1}.product-swatch{width:34px;height:34px;border-radius:10px;border:1px solid #ffffff55;flex:none}.product-row small{display:block;color:var(--muted);font-size:11px}.product-actions{display:flex;gap:5px;flex-wrap:wrap}.product-actions button{font-size:11px;padding:6px 8px;min-height:36px}.status-good{color:#72ddb7}.status-warn{color:#f4c66c}.status-bad{color:#f18a7d}
-:root{--navy:#14263a;--navy2:#1c354d;--panel:#203d56;--gold:#f0bd58;--mint:#67d7b0;--text:#f4f7fb;--muted:#b4c4d2;--line:#45627a;--danger:#f17b72}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b7c8d3;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
-button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;border-radius:12px;padding:9px 12px;min-height:42px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{transform:scale(.97)}button.primary{background:var(--gold);color:#182b3c;border-color:var(--gold);font-weight:800}button.active{border-color:var(--gold);color:var(--gold)}
-#game{position:fixed;inset:0;touch-action:none}canvas{display:block;width:100%;height:100%;outline:0;touch-action:none}
-.topbar{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:10px;right:10px;display:flex;align-items:center;gap:8px;pointer-events:none}
-.brand,.stat,.top-actions{background:#132a40ee;border:1px solid #526c82;border-radius:13px;padding:8px 11px;box-shadow:0 7px 24px #10203035;pointer-events:auto}
-.brand{font-weight:950;letter-spacing:.5px;color:var(--gold);white-space:nowrap}.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#d2deea;font-weight:600}
-.stats{display:flex;gap:6px;flex:1;justify-content:center;min-width:0}.stat{font-size:11px;color:var(--muted);white-space:nowrap}.stat b{color:white;font-size:13px;margin-inline-start:4px;font-variant-numeric:tabular-nums}
-.top-actions{display:flex;gap:6px}.top-actions button{white-space:nowrap}
-.side{position:fixed;z-index:4;right:10px;top:83px;width:158px;display:grid;gap:7px}.side button{text-align:right;background:#132a40eF;padding:11px 12px;min-height:44px;box-shadow:0 5px 16px #12263a30}.side button span{color:var(--gold);display:inline-block;min-width:23px}
-.objective{position:fixed;z-index:4;left:10px;top:83px;width:210px;background:#132a40eF;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 8px 25px #12263a30;font-size:12px}.objective h3{font-size:12px;color:var(--gold);margin:0 0 5px}.progress{height:7px;background:#3b5368;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
-.hint{position:fixed;z-index:3;bottom:14px;left:50%;transform:translateX(-50%);background:#132a40e8;border:1px solid #536e85;border-radius:12px;padding:8px 13px;color:#edf3f8;font-size:12px;white-space:nowrap}
-.joystick{position:fixed;z-index:7;left:20px;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:138px;height:138px;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
-.joy-base{position:absolute;inset:0;border:1px solid #ffffff66;border-radius:50%;background:radial-gradient(circle,#7890a255 0%,#213d58aa 70%,#10283fcf 100%);box-shadow:0 8px 25px #07162666,inset 0 0 18px #d9efff22;backdrop-filter:blur(3px)}
-.joy-knob{position:absolute;left:41px;top:41px;width:56px;height:56px;border:1px solid #ffffff99;border-radius:50%;background:linear-gradient(145deg,#f4d28b,#b77f32);box-shadow:0 5px 16px #07162688;transform:translate(0,0);will-change:transform}
-.action-controls{position:fixed;z-index:7;right:18px;bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));display:none;align-items:flex-end;gap:12px;direction:ltr}
-.actionbtn{width:76px;height:76px;border-radius:50%;border:1px solid #ffe0a0;background:linear-gradient(145deg,#f2c66d,#b77b2c);color:#172b3e;font-size:12px;font-weight:950;box-shadow:0 7px 22px #07162677;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.actionbtn:active{filter:brightness(1.12)}
-.sprint-btn{width:58px;height:58px;background:linear-gradient(145deg,#dce7ee,#8da8bb);border-color:#d7e8f5;font-size:11px}
-.sprint-btn.active{background:linear-gradient(145deg,#83e0bd,#329f7d);border-color:#b8f5dd}
-.panelwrap{position:fixed;z-index:10;inset:0;background:#061321bf;display:none;align-items:center;justify-content:center;padding:12px}
-.panel{width:min(720px,100%);max-height:min(86vh,760px);overflow:auto;background:#142b41;border:1px solid #58718a;border-radius:20px;padding:18px;box-shadow:0 24px 80px #0007;overscroll-behavior:contain;touch-action:pan-y}
-.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.panel h2{font-size:21px;margin:0}.panel p{line-height:1.7}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.card{background:#203d56;border:1px solid #45627a;border-radius:14px;padding:13px;min-width:0}.card small{color:var(--muted)}.card strong{display:block;font-size:22px;margin-top:5px;font-variant-numeric:tabular-nums}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #304b63}.row:last-child{border:0}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#294b63;color:#d5e5f0;font-size:11px}.panel-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.toast{position:fixed;z-index:20;bottom:94px;left:50%;transform:translateX(-50%);background:var(--gold);color:#152638;font-weight:850;padding:10px 16px;border-radius:12px;display:none;box-shadow:0 5px 20px #0004;max-width:90vw;text-align:center}
-.crosshair{position:fixed;z-index:2;left:50%;top:50%;width:8px;height:8px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 1px 4px #000;display:none;pointer-events:none}
+:root{--navy:#13283c;--panel:#1b354d;--panel2:#24445f;--line:#49677f;--gold:#efbd62;--mint:#75d9b5;--text:#f4f7fb;--muted:#bac9d5;--danger:#e98278}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b8c7cf;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
+button,input,select{font:inherit}
+button{border:1px solid #647e91;border-radius:12px;min-height:42px;padding:9px 13px;background:#25445f;color:#f4f7fb;font-weight:750;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.975)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button.primary{background:var(--gold);border-color:var(--gold);color:#172b3f}
+button.subtle{background:#1a344b}
+button.danger{border-color:#a85d5a;background:#633b40}
+#game{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%;outline:0;touch-action:none}
+.topbar{position:fixed;z-index:10;top:max(7px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:7px;align-items:center;pointer-events:none}
+.brand,.stat,.top-actions{background:#132a40ed;border:1px solid #506c82;border-radius:12px;padding:7px 10px;box-shadow:0 5px 16px #10203035;pointer-events:auto}
+.brand{font-weight:950;color:var(--gold);white-space:nowrap;font-size:14px;line-height:1.1}.brand small{display:block;color:#d2dee7;font-size:8px;letter-spacing:1.5px;margin-top:3px}
+.stats{display:flex;gap:5px;flex:1;min-width:0;justify-content:center;overflow:auto;scrollbar-width:none}.stats::-webkit-scrollbar{display:none}
+.stat{font-size:10px;color:var(--muted);white-space:nowrap}.stat b{color:#fff;font-size:13px;margin-inline-start:4px;font-variant-numeric:tabular-nums}
+.top-actions{display:flex;gap:5px}.top-actions button{min-height:38px;padding:6px 10px;font-size:11px;white-space:nowrap}
+.sidebar{position:fixed;z-index:8;right:9px;top:80px;width:142px;display:grid;gap:6px}
+.sidebar button{background:#132a40ed;text-align:right;min-height:43px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px #10203030}
+.sidebar button span{display:inline-block;width:24px;color:var(--gold);font-weight:950}
+.objective{position:fixed;z-index:7;left:9px;top:80px;width:190px;background:#132a40ed;border:1px solid var(--line);border-radius:13px;padding:10px 12px;font-size:11px;box-shadow:0 6px 20px #10203030;pointer-events:none}
+.objective h3{font-size:11px;color:var(--gold);margin:0 0 6px}.objective b{font-size:11px}.objective p{margin:6px 0 0;color:var(--muted);line-height:1.5}
+.progress{height:6px;border-radius:10px;background:#3b566d;overflow:hidden;margin-top:7px}.progress i{display:block;width:0;height:100%;background:var(--mint);transition:width .2s}
+.hint{position:fixed;z-index:6;left:50%;bottom:9px;transform:translateX(-50%);padding:7px 12px;border:1px solid #577187;border-radius:10px;background:#132a40e8;color:#edf3f8;font-size:11px;white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.joystick{position:fixed;z-index:12;left:18px;bottom:max(19px,calc(env(safe-area-inset-bottom) + 10px));width:132px;height:132px;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.joy-base{position:absolute;inset:0;border:1px solid #ffffff70;border-radius:50%;background:radial-gradient(circle,#8ca1b255 0%,#27445eaa 68%,#112a41dd 100%);box-shadow:0 8px 24px #07162666,inset 0 0 18px #d9efff22}
+.joy-knob{position:absolute;left:39px;top:39px;width:54px;height:54px;border:1px solid #ffffffaa;border-radius:50%;background:linear-gradient(145deg,#f9d58e,#b78035);box-shadow:0 5px 16px #07162688;will-change:transform}
+.action-controls{position:fixed;z-index:12;right:16px;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));display:none;gap:8px;align-items:flex-end;direction:ltr}
+.touch-action{width:62px;height:62px;min-height:62px;border-radius:17px;padding:5px 3px;background:#17334bdf;border:1px solid #a5b7c4;font-size:11px;font-weight:900;color:#fff;box-shadow:0 6px 18px #07162665;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.touch-action.primary{background:linear-gradient(145deg,#f4ca78,#c38b3d);border-color:#ffe0a1;color:#172b3e}
+.touch-action.active{background:#38745f;border-color:#83daba}
+.build-controls{position:fixed;z-index:13;left:50%;bottom:max(17px,calc(env(safe-area-inset-bottom) + 8px));transform:translateX(-50%);display:none;gap:7px;direction:rtl}
+.build-controls button{min-width:74px;min-height:45px}
+.crosshair{position:fixed;z-index:5;left:50%;top:50%;width:9px;height:9px;border:1.5px solid white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 1px 5px #000;display:none;pointer-events:none}
+.panelwrap{position:fixed;z-index:20;inset:0;background:#071725bd;display:none;align-items:center;justify-content:center;padding:12px}
+.panel{width:min(760px,100%);max-height:min(88vh,780px);overflow:auto;background:#142c42;border:1px solid #57738b;border-radius:18px;padding:16px;box-shadow:0 22px 70px #0008;overscroll-behavior:contain;touch-action:pan-y}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;position:sticky;top:-16px;background:#142c42;padding:5px 0;z-index:2}
+.panel h2{font-size:19px;margin:0}.panel h3{font-size:14px;margin:16px 0 7px;color:#f0cc8a}.panel p{line-height:1.65}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.card{border:1px solid #42617a;border-radius:13px;background:#1d3a53;padding:11px;min-width:0}.card small{color:var(--muted);font-size:11px}.card strong{display:block;font-size:20px;margin-top:5px;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #314b62}.row:last-child{border:0}
+.muted{color:var(--muted)}.tag{display:inline-block;padding:4px 7px;border-radius:8px;background:#284b64;color:#dbe8f1;font-size:10px}
+.product-row,.furniture-row{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 0;border-bottom:1px solid #304b63;flex-wrap:wrap}
+.product-info{display:flex;align-items:center;gap:9px;min-width:160px;flex:1}
+.swatch{width:38px;height:38px;border-radius:10px;border:1px solid #ffffff55;flex:none}
+.product-info small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.row-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.row-actions button{font-size:11px;min-height:37px;padding:6px 9px}
+.field{display:grid;gap:5px;margin:10px 0}.field label{color:var(--muted);font-size:12px}
+.field input,.field select{width:100%;height:43px;border:1px solid #58758d;border-radius:10px;background:#203d56;color:white;padding:8px 10px}
+.panel-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.notice{padding:10px 12px;border:1px solid #58748b;background:#1c3952;border-radius:11px;color:#dce8f1;font-size:12px;line-height:1.6;margin:8px 0}
+.notice.good{border-color:#427e6b;color:#c7f0df}.notice.warn{border-color:#997640;color:#f4d79c}
+.toast{position:fixed;z-index:30;left:50%;bottom:100px;transform:translateX(-50%);display:none;max-width:90vw;padding:10px 15px;border-radius:11px;background:#f0c56e;color:#182c3e;font-size:12px;font-weight:900;box-shadow:0 5px 20px #0005;text-align:center}
+#buildStatus{position:fixed;z-index:9;top:50%;left:50%;transform:translate(-50%,-50%);display:none;background:#132a40e8;border:1px solid #88a9bc;border-radius:11px;padding:8px 12px;font-size:12px;pointer-events:none}
 @media(max-width:760px){
- .topbar{left:7px;right:7px;gap:5px;flex-wrap:wrap}.brand{font-size:12px;padding:6px 9px}.brand small{font-size:8px}.stats{order:3;flex-basis:100%;justify-content:flex-start;overflow:auto}.stat{padding:6px 8px;font-size:10px}.stat b{font-size:12px}.top-actions{margin-inline-start:auto;padding:5px}.top-actions button{font-size:11px;padding:7px 8px}
- .side{top:100px;right:7px;width:124px;gap:5px}.side button{font-size:11px;padding:8px 9px}.objective{top:100px;left:7px;width:145px;padding:9px;font-size:10px}.objective h3{font-size:10px}.objective .tip{display:none}
- .hint{bottom:8px;font-size:10px;padding:7px 9px;max-width:58vw;overflow:hidden;text-overflow:ellipsis}.joystick{display:block;width:126px;height:126px}.joy-knob{left:36px;top:36px;width:54px;height:54px}.action-controls{display:flex}.actionbtn{display:block}.cards{grid-template-columns:1fr 1fr}
- .panel{padding:14px}.panel h2{font-size:18px}
+ .topbar{left:6px;right:6px;gap:4px;flex-wrap:wrap}.brand{font-size:11px;padding:6px 7px}.brand small{font-size:7px}.stats{order:3;flex-basis:100%;justify-content:flex-start}.stat{font-size:9px;padding:5px 7px}.stat b{font-size:11px}
+ .top-actions{margin-inline-start:auto;padding:4px}.top-actions button{font-size:10px;min-height:35px;padding:5px 7px}
+ .sidebar{top:98px;right:6px;width:116px;gap:4px}.sidebar button{font-size:10px;min-height:38px;padding:6px 8px}.sidebar button span{width:20px}
+ .objective{top:98px;left:6px;width:132px;padding:8px;font-size:9px}.objective h3,.objective b{font-size:10px}.objective p{display:none}
+ .hint{bottom:6px;font-size:9px;max-width:58vw;padding:6px 8px}
+ .joystick{display:block;width:124px;height:124px}.joy-knob{left:36px;top:36px;width:52px;height:52px}
+ .action-controls{display:flex}.touch-action{width:58px;height:58px;min-height:58px;border-radius:15px;font-size:10px}
+ .build-controls{bottom:max(19px,calc(env(safe-area-inset-bottom) + 9px));gap:5px}.build-controls button{min-width:67px;min-height:42px;font-size:11px;padding:6px}
+ .cards{grid-template-columns:1fr 1fr}.panel{padding:12px;max-height:90vh}.panel h2{font-size:17px}
 }
-@media(max-width:380px){.side{width:112px}.side button{font-size:10px;padding:7px}.objective{width:128px}.brand{font-size:11px}.top-actions button{font-size:10px}}
+@media(max-width:370px){.sidebar{width:104px}.sidebar button{font-size:9px;padding:5px}.objective{width:120px}.brand{font-size:10px}.touch-action{width:52px;height:55px;min-height:55px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <header class="topbar">
- <div class="brand">MARKET MASTER<small>BUSINESS SIMULATOR</small></div>
+ <div class="brand">MARKET MASTER<small>STORE SIMULATOR</small></div>
  <div class="stats">
-  <div class="stat">النقد <b id="cash">$10,000</b></div><div class="stat">اليوم <b id="day">1</b></div><div class="stat">العملاء <b id="customers">0</b></div><div class="stat">الطابور <b id="queueTop">0</b></div><div class="stat">المخزون <b id="stockTop">60</b></div>
+  <div class="stat">الرصيد <b id="cash">450.00 د.أ</b></div>
+  <div class="stat">اليوم <b id="day">1</b></div>
+  <div class="stat">مبيعات اليوم <b id="daySales">0.00</b></div>
+  <div class="stat">العملاء <b id="served">0</b></div>
  </div>
- <div class="top-actions"><button id="viewBtn">منظور أول</button><button id="manageBtn" class="primary">الإدارة</button></div>
+ <div class="top-actions">
+  <button id="viewBtn">منظور أول</button>
+  <button id="storeToggle" class="primary">المتجر مغلق</button>
+ </div>
 </header>
-<nav class="side">
- <button data-panel="store"><span>▦</span> المتجر</button><button data-panel="cashier"><span>▣</span> الكاشير</button><button data-panel="inventory"><span>▤</span> المخزون</button><button data-panel="suppliers"><span>▤</span> الموردون</button><button data-panel="finance"><span>◫</span> المالية</button><button data-panel="staff"><span>♙</span> الموظفون</button>
+<nav class="sidebar">
+ <button data-panel="build"><span>＋</span> البناء والأثاث</button>
+ <button data-panel="suppliers"><span>▤</span> الموردون</button>
+ <button data-panel="inventory"><span>▦</span> المخزون والأسعار</button>
+ <button data-panel="cashier"><span>▣</span> الكاشير</button>
+ <button data-panel="finance"><span>◫</span> المالية</button>
 </nav>
-<aside class="objective"><h3>مهمة اليوم</h3><b>خدمة العملاء وتحقيق 500$ مبيعات</b><div class="progress"><i id="missionBar"></i></div><div class="muted"><span id="salesProgress">$0</span> / $500</div><p class="tip muted" style="margin:7px 0 0">أعد تعبئة الرفوف وعالج طلبات العملاء عند الكاشير.</p></aside>
-<div class="hint" id="hint">اسحب العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا</div>
+<aside class="objective">
+ <h3>خطوات افتتاح متجرك</h3>
+ <b id="missionText">اشترِ أول رف وضعه في مكان مناسب</b>
+ <div class="progress"><i id="missionBar"></i></div>
+ <p id="missionHint">ابدأ من البناء والأثاث. الغرفة فارغة باستثناء طاولة العمل.</p>
+</aside>
+<div class="hint" id="hint">العصا اليسرى للحركة · اسحب يمين الشاشة للنظر حولك</div>
 <div class="crosshair" id="crosshair"></div>
-<div class="joystick" id="joystick" aria-label="عصا الحركة الافتراضية">
+<div class="joystick" id="joystick" aria-label="عصا الحركة">
  <div class="joy-base"><div class="joy-knob" id="joyKnob"></div></div>
 </div>
-<div class="action-controls">
- <button class="actionbtn sprint-btn" id="sprintBtn" aria-label="تشغيل الركض">ركض</button>
- <button class="actionbtn" id="interactBtn" aria-label="تفاعل">تفاعل</button>
+<div class="action-controls" id="actionControls">
+ <button class="touch-action" id="sprintBtn">ركض</button>
+ <button class="touch-action primary" id="interactBtn">تفاعل</button>
 </div>
-<div class="panelwrap" id="panelWrap"><section class="panel"><div class="panelhead"><h2 id="panelTitle">الإدارة</h2><button id="closePanel">إغلاق ✕</button></div><div id="panelContent"></div></section></div>
+<div class="build-controls" id="buildControls">
+ <button id="rotateBtn">تدوير</button>
+ <button id="confirmPlace" class="primary">تثبيت</button>
+ <button id="cancelPlace">إلغاء</button>
+</div>
+<div id="buildStatus">حرّك القطعة إلى مكان مناسب ثم اضغط تثبيت</div>
+<div class="panelwrap" id="panelWrap">
+ <section class="panel">
+  <div class="panelhead"><h2 id="panelTitle">الإدارة</h2><button id="closePanel">إغلاق</button></div>
+  <div id="panelContent"></div>
+ </section>
+</div>
 <div class="toast" id="toast"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const $ = (s)=>document.querySelector(s);
-const root=$('#game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9cbd4);scene.fog=new THREE.Fog(0xb9cbd4,27,58);
-const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,100);
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c8d0');scene.fog=new THREE.Fog('#b9c8d0',24,48);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,90);
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xeaf5ff,0x687783,2.1));
-const keyLight=new THREE.DirectionalLight(0xffedcf,2.0);keyLight.position.set(-7,13,8);scene.add(keyLight);
-const mat=(c,r=.78)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const M={floor:mat('#c9c8bf'),wall:mat('#e8e4da'),navy:mat('#1c3850'),wood:mat('#956842'),metal:mat('#718591'),gold:mat('#d5a33f'),glass:mat('#9fcbd6',.25),dark:mat('#243440')};
-function cube(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;}
-cube(26,.35,22,M.floor,0,-.2,0);cube(26,6,.35,M.wall,0,2.8,-11);cube(.35,6,22,M.wall,-13,2.8,0);cube(.35,6,22,M.wall,13,2.8,0);
-cube(8,1,.18,M.navy,0,4.85,-10.72);cube(7.5,.1,.08,M.gold,0,5.42,-10.6);
-for(let x=-9;x<=9;x+=6){cube(.13,.08,17,mat('#fff1c7'),x,5.55,0)}
-// Store entrance, cashier and service counter
-cube(3.4,1.05,1.3,M.navy,-8,.52,7);cube(1.3,.13,1,M.metal,-8,1.12,7);cube(.55,.44,.48,M.dark,-8,1.42,6.78);cube(.32,.06,.26,M.gold,-8,1.25,6.63);cube(.38,.48,.08,M.dark,-7.72,1.52,6.82);
-cube(2.3,2.8,.8,mat('#7897a5'),10,1.4,7);for(let i=0;i<3;i++)cube(.58,2.25,.05,M.glass,9.35+i*.65,1.4,6.55);
-// Produce display near entrance
-for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(['#d66c42','#e4b94c','#6b9c61'][i%3]));p.position.set(-10+i*.42,.8,3.7);scene.add(p)}
-const shelves=[];
-const PRODUCTS=[
- {id:'bread',name:'خبز طازج',category:'مخبوزات',price:2.5,cost:1.1,color:'#d98945'},
- {id:'milk',name:'حليب كامل الدسم',category:'ألبان',price:3.2,cost:1.9,color:'#6ba7d8'},
- {id:'juice',name:'عصير البرتقال',category:'مشروبات',price:2.8,cost:1.4,color:'#e7a23f'},
- {id:'apple',name:'تفاح أحمر',category:'فواكه',price:1.4,cost:.65,color:'#d75d57'},
- {id:'rice',name:'أرز فاخر',category:'مواد أساسية',price:4.5,cost:3.1,color:'#dfd4b4'},
- {id:'soap',name:'صابون منزلي',category:'منظفات',price:2.1,cost:.95,color:'#65a98c'}
-];
-const colors=PRODUCTS.map(p=>p.color);
-function makeShelf(x,z,n){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- g.add(new THREE.Mesh(new THREE.BoxGeometry(3.05,2.45,.16),mat('#566d7b')));
- const product=PRODUCTS[n%PRODUCTS.length],packages=[];
- for(let level=0;level<4;level++){
-  const plank=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.92),M.wood);plank.position.set(0,.43+level*.62,.48);g.add(plank);
-  for(let j=0;j<7;j++){
-   const p=new THREE.Group();p.position.set(-1.35+j*.45,.69+level*.62,.48);
-   const pack=new THREE.Mesh(new THREE.BoxGeometry(.31,.37,.34),mat(product.color,.55));p.add(pack);
-   const label=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.012),mat('#f5eee0',.9));label.position.set(0,0,.177);p.add(label);
-   g.add(p);packages.push(p);
-  }
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;
+$('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
+const sun=new THREE.DirectionalLight(0xffebd1,2.2);sun.position.set(-6,13,8);scene.add(sun);
+const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const mats={
+ wall:mat('#e4e1d9'),floor:mat('#b9b5aa'),trim:mat('#9ba8ae'),wood:mat('#9a754f'),metal:mat('#667782',.42,.55),
+ dark:mat('#263746'),gold:mat('#c79749',.48,.35),glass:mat('#9cc8d4',.24,.1)
+};
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
+function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
+function makeRoom(){
+ box(scene,18,.25,16,mats.floor,0,-.17,0);
+ box(scene,18,5.4,.22,mats.wall,0,2.55,-8);
+ box(scene,.22,5.4,16,mats.wall,-9,2.55,0);
+ box(scene,.22,5.4,16,mats.wall,9,2.55,0);
+ box(scene,6.2,5.4,.22,mats.wall,-5.9,2.55,8);
+ box(scene,6.2,5.4,.22,mats.wall,5.9,2.55,8);
+ box(scene,.16,4.2,.16,mats.gold,-2.8,2.1,7.88);
+ box(scene,.16,4.2,.16,mats.gold,2.8,2.1,7.88);
+ box(scene,5.75,.16,.16,mats.gold,0,4.28,7.88);
+ for(let x=-6;x<=6;x+=4){box(scene,.12,.08,13,mat('#f0e8d5'),x,5.16,0)}
+ const windowMat=mat('#a8c8d4',.25);
+ box(scene,.12,2.4,4.1,windowMat,-8.86,2.65,-3.2);
+ box(scene,.12,2.4,4.1,windowMat,8.86,2.65,-3.2);
+ box(scene,.16,2.55,.13,mats.trim,-8.75,2.65,-3.2);
+ box(scene,.16,2.55,.13,mats.trim,8.75,2.65,-3.2);
+ // Low-profile ceiling lights
+ for(const x of [-5,0,5]){
+  box(scene,2.1,.12,.65,mat('#f2edda',.35),x,5.12,-1);
+  const lamp=new THREE.PointLight('#fff0d4',.55,9);lamp.position.set(x,4.9,-1);scene.add(lamp);
  }
- const signCanvas=document.createElement('canvas');signCanvas.width=256;signCanvas.height=64;
- const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#19364e';signCtx.fillRect(0,0,256,64);
- signCtx.fillStyle='#f5d18a';signCtx.font='bold 27px system-ui';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText(product.name,128,33);
- const signTexture=new THREE.CanvasTexture(signCanvas);
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.36),new THREE.MeshBasicMaterial({map:signTexture}));
- sign.position.set(0,2.23,.62);g.add(sign);
- const shelf={x,z,g,n,productId:product.id,packages,display:8};shelves.push(shelf);
 }
-[[-7,-3],[-2,-3],[3,-3],[8,-3],[-7,3],[-2,3],[3,3]].forEach((p,i)=>makeShelf(p[0],p[1],i));
-// Shop details: planters, windows and ceiling features
-function planter(x,z){cube(.8,.45,.8,mat('#92714f'),x,.22,z);const leaves=mat('#4c8c68');for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.8,7),leaves);leaf.position.set(x+(i-2)*.13,.86,z);scene.add(leaf)}}
-planter(-11,-8);planter(11,-8);cube(2,.12,.1,M.gold,0,3.8,-10.55);
-// NPC shoppers with simple detailed bodies
-const shoppers=[];
-function shopper(x,z,color,phase){
- const g=new THREE.Group();g.position.set(x,0,z);
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.72,4,8),mat(color));body.position.y=.85;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.21,14,12),mat('#c99370'));head.position.y=1.48;g.add(head);
- const bag=new THREE.Group();bag.position.set(.32,.62,.05);g.add(bag);
- const basket=new THREE.Mesh(new THREE.BoxGeometry(.34,.22,.27),mat('#314d62'));basket.position.y=.03;bag.add(basket);
- for(let x=-1;x<=1;x+=2)cube(.025,.18,.025,mat('#9bb0bd'),x*.15,.15,.1,bag);
- const goods=new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.16),mat('#e1ad4d'));goods.position.set(0,.17,0);bag.add(goods);goods.visible=false;
- shoppers.push({g,phase,state:'idle',timer:Math.random()*3,order:[],route:[],routeIndex:0,afterWalk:'',targetShelf:null,basketGoods:goods});
+makeRoom();
+const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const grid=new THREE.GridHelper(18,36,'#e0bd78','#8c9ca4');grid.position.y=-.035;grid.visible=false;scene.add(grid);
+const raycaster=new THREE.Raycaster();
+const pointerNdc=new THREE.Vector2();
+const fixtures=[],shelves=[],customers=[],checkoutQueue=[],salesHistory=[];
+const PRODUCT_DEFS=[
+ {id:'bread',name:'خبز عربي',category:'مخبوزات',unit:'ربطة',cost:.35,price:.55,reference:.65,color:'#c98744',accent:'#f1d7a4',type:'bread'},
+ {id:'milk',name:'حليب طازج',category:'ألبان',unit:'عبوة',cost:.65,price:.85,reference:1.0,color:'#6d9cc3',accent:'#f2f4eb',type:'bottle'},
+ {id:'juice',name:'عصير برتقال',category:'مشروبات',unit:'عبوة',cost:.42,price:.65,reference:.8,color:'#e1a03f',accent:'#f8df9b',type:'carton'},
+ {id:'apple',name:'تفاح أحمر',category:'فواكه',unit:'حبة',cost:.18,price:.30,reference:.35,color:'#ba4f43',accent:'#759d56',type:'apple'},
+ {id:'rice',name:'أرز طويل الحبة',category:'مواد أساسية',unit:'كيس',cost:1.05,price:1.35,reference:1.5,color:'#e2d6b7',accent:'#6f947b',type:'bag'},
+ {id:'soap',name:'منظف منزلي',category:'منظفات',unit:'عبوة',cost:.75,price:.99,reference:1.15,color:'#62a8a0',accent:'#f3e8ca',type:'detergent'}
+];
+const products=PRODUCT_DEFS.map(p=>({...p}));
+const BUILD_DEFS={
+ shelf:{name:'رف معدني',cost:85,width:2.25,depth:1.05,height:2.15},
+ cooler:{name:'ثلاجة عرض',cost:145,width:1.45,depth:1.05,height:2.05},
+ register:{name:'جهاز كاشير',cost:95,width:.72,depth:.58,height:.8}
+};
+const money=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' د.أ';
+function labelTexture(product,kind){
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const c=canvas.getContext('2d');c.fillStyle=product.color;c.fillRect(0,0,256,256);
+ c.fillStyle=product.accent;c.fillRect(12,12,232,232);
+ c.fillStyle=product.color;c.fillRect(20,20,216,216);
+ c.fillStyle='#fff8e8';c.fillRect(24,88,208,105);
+ c.fillStyle='#243746';c.textAlign='center';c.direction='rtl';c.font='bold 29px system-ui';c.fillText(product.name,128,128,198);
+ c.font='bold 17px system-ui';c.fillStyle='#fff4d8';c.fillText('DAILY MARKET',128,57);
+ c.font='15px system-ui';c.fillStyle='#304658';c.fillText(product.unit,128,166);
+ c.fillStyle='#fff4d8';c.font='bold 16px system-ui';c.fillText('FRESH  •  QUALITY',128,222);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
-shopper(-5,0,'#315d88',.2);shopper(1,0,'#a55c43',2.3);shopper(6,1,'#526d55',4.5);shopper(5,-7,'#76618b',1.1);
-// Player avatar
-const player=new THREE.Group();player.position.set(0,0,8);scene.add(player);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.7,4,10),mat('#244f78'));torso.position.y=.88;player.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat('#c99370'));head.position.y=1.48;player.add(head);
-const legMat=mat('#263648');for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.48,3,8),legMat);leg.position.set(x,.27,0);player.add(leg)}
-let view='third',yaw=0,pitch=.12,keys={},move={x:0,z:0},sprint=false,cash=10000,day=1,customers=0,revenue=0,stock=60,unitsSold=0,staff=0,unitPrice=18,costPerUnit=10,daySales=0,openPanel='',last=performance.now(),saleTimer=0,saveTimer=0;
-const playerSpeed=4.8;
-function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
-function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2000)}
-let stored={};
-try{stored=JSON.parse(localStorage.getItem('market-master-save-v2')||localStorage.getItem('market-master-save')||'{}')||{}}catch{}
-cash=Number(stored.cash??cash);day=Number(stored.day??day);customers=Number(stored.customers??customers);revenue=Number(stored.revenue??revenue);unitsSold=Number(stored.unitsSold??unitsSold);staff=Number(stored.staff??staff);daySales=Number(stored.daySales??daySales);
-const legacyPerProduct=Math.max(4,Math.floor(Number(stored.stock??60)/PRODUCTS.length));
-const inventory=Object.fromEntries(PRODUCTS.map(p=>[p.id,Number(stored.inventory?.[p.id]??legacyPerProduct)]));
-const shelfStocks=Object.fromEntries(shelves.map((sh,i)=>[sh.n,Number(stored.shelfStocks?.[sh.n]??sh.display)]));
-PRODUCTS.forEach(p=>{if(stored.prices?.[p.id])p.price=Number(stored.prices[p.id]);});
-let soldCost=Number(stored.soldCost??0),operatingExpenses=Number(stored.operatingExpenses??0),checkoutQueue=[],salesHistory=Array.isArray(stored.salesHistory)?stored.salesHistory.slice(0,12):[],cashierTimer=0,customerSpawnTimer=0,actionPromptTimer=0;
-shelves.forEach(sh=>{sh.display=shelfStocks[sh.n]??0;sh.packages.forEach((pkg,i)=>pkg.visible=i<sh.display)});
-function totalWarehouse(){return PRODUCTS.reduce((sum,p)=>sum+(inventory[p.id]||0),0)}
-function totalDisplay(){return shelves.reduce((sum,sh)=>sum+(shelfStocks[sh.n]||0),0)}
-function productById(id){return PRODUCTS.find(p=>p.id===id)}
-function save(){try{localStorage.setItem('market-master-save-v2',JSON.stringify({cash,day,customers,revenue,unitsSold,staff,daySales,inventory,shelfStocks,prices:Object.fromEntries(PRODUCTS.map(p=>[p.id,p.price])),soldCost,operatingExpenses,salesHistory:salesHistory.slice(0,12)}))}catch{}}
-
-function sync(){ $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;$('#stockTop').textContent=stock;$('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';save();if(openPanel)renderPanel(openPanel)}
-function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';const touchMode=matchMedia('(pointer:coarse)').matches||innerWidth<=760;$('#hint').textContent=touchMode?'العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا · تفاعل':(v==='first'?'WASD للحركة · حرّك الفأرة لتدوير الرؤية · E للتفاعل':'WASD للحركة · الفأرة لتدوير الكاميرا · V لتبديل المنظور');}
-setView(view);
-function open(name){openPanel=name;$('#panelWrap').style.display='flex';renderPanel(name)}
-function close(){openPanel='';$('#panelWrap').style.display='none'}
-function updateShelfVisual(sh){
- const count=Math.max(0,Math.min(sh.packages.length,shelfStocks[sh.n]||0));
- sh.display=count;sh.packages.forEach((pkg,i)=>pkg.visible=i<count);
+const productTextures=new Map();
+function productMaterial(p){if(!productTextures.has(p.id))productTextures.set(p.id,new THREE.MeshStandardMaterial({map:labelTexture(p),roughness:.55}));return productTextures.get(p.id)}
+function makeProduct(p){
+ const g=group();
+ const packageMat=productMaterial(p);
+ const cap=mat('#e9e5d8',.35),dark=mat('#344757');
+ if(p.type==='bread'){
+  const loaf=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),mat('#bc7840'));loaf.scale.set(1.3,.65,.72);loaf.position.y=.16;g.add(loaf);
+  const seam=new THREE.Mesh(new THREE.TorusGeometry(.17,.012,6,18),mat('#e5bd82'));seam.rotation.x=Math.PI/2;seam.position.y=.24;g.add(seam);
+  const wrap=box(g,.3,.13,.28,packageMat,0,.09,0);wrap.position.y=.08;
+ }else if(p.type==='bottle'){
+  const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.12,0),new THREE.Vector2(.15,.05),new THREE.Vector2(.15,.25),new THREE.Vector2(.1,.33),new THREE.Vector2(.07,.37),new THREE.Vector2(.07,.43),new THREE.Vector2(.085,.45),new THREE.Vector2(0,.45)];
+  const bottle=new THREE.Mesh(new THREE.LatheGeometry(pts,18),mat('#e5edf0',.28));bottle.position.y=.02;g.add(bottle);
+  const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.151,.151,.17,20,1,true),packageMat);wrap.position.y=.17;g.add(wrap);
+  box(g,.16,.055,.16,cap,0,.49,0);
+ }else if(p.type==='carton'){
+  box(g,.29,.39,.23,packageMat,0,.2,0);
+  const top=new THREE.Mesh(new THREE.ConeGeometry(.17,.13,4),mat(p.color));top.position.y=.46;top.rotation.y=Math.PI/4;g.add(top);
+  box(g,.3,.035,.24,cap,0,.36,0);
+ }else if(p.type==='apple'){
+  const fruit=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),mat(p.color,.38));fruit.scale.set(1,.94,.9);fruit.position.y=.17;g.add(fruit);
+  const stem=box(g,.025,.09,.025,mat('#735239'),0,.34,0);stem.rotation.z=.25;
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),mat(p.accent));leaf.scale.set(1.7,.25,.7);leaf.position.set(.06,.34,0);g.add(leaf);
+ }else if(p.type==='bag'){
+  const sack=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.23,5,12),mat('#e6dbc1'));sack.scale.set(1,.94,.72);sack.position.y=.25;g.add(sack);
+  const front=new THREE.Mesh(new THREE.PlaneGeometry(.23,.22),packageMat);front.position.set(0,.25,.108);g.add(front);
+  box(g,.22,.035,.16,mat('#b6a47d'),0,.49,0);
+ }else{
+  const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.13,0),new THREE.Vector2(.15,.06),new THREE.Vector2(.15,.28),new THREE.Vector2(.12,.34),new THREE.Vector2(.08,.37),new THREE.Vector2(.08,.43),new THREE.Vector2(0,.43)];
+  const bottle=new THREE.Mesh(new THREE.LatheGeometry(pts,18),mat(p.color,.35));bottle.position.y=.03;g.add(bottle);
+  const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.151,.151,.18,18,1,true),packageMat);wrap.position.y=.19;g.add(wrap);
+  box(g,.15,.05,.15,mat('#e6d9b7'),0,.48,0);
+ }
+ g.scale.setScalar(p.type==='apple'?.82:.72);
+ return g;
+}
+function canvasSign(title,sub){
+ const c=document.createElement('canvas');c.width=320;c.height=100;const x=c.getContext('2d');
+ x.fillStyle='#18334a';x.fillRect(0,0,320,100);x.strokeStyle='#d8ad60';x.lineWidth=5;x.strokeRect(4,4,312,92);
+ x.fillStyle='#f3d59c';x.textAlign='center';x.direction='rtl';x.font='bold 27px system-ui';x.fillText(title,160,44);
+ x.fillStyle='#e4edf2';x.font='17px system-ui';x.fillText(sub,160,75);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeTable(){
+ const g=group();const x=-4.1,z=-2.3;
+ box(g,2.05,.16,1.05,mat('#896442'),0,1.0,0);
+ for(const px of [-.88,.88])for(const pz of [-.39,.39])box(g,.11,1,.11,mat('#4e5f68'),px,.48,pz);
+ box(g,2.12,.07,1.12,mat('#b08b60'),0,1.11,0);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.32),new THREE.MeshBasicMaterial({map:canvasSign('طاولة العمل','CHECKOUT AREA')}));
+ sign.position.set(0,1.35,.54);g.add(sign);
+ g.position.set(x,0,z);scene.add(g);
+ fixtures.push({id:1,type:'table',x,z,rotation:0,group:g,width:2.2,depth:1.15,height:1.18});
+}
+makeTable();
+function makeRegister(){
+ const g=group();
+ box(g,.68,.11,.5,mat('#263746'),0,.08,0);
+ box(g,.34,.28,.23,mat('#334b5d'),-.08,.28,-.05);
+ const screen=box(g,.31,.2,.018,mat('#7eaaab',.25),-.08,.3,.075);
+ const keys=box(g,.22,.025,.15,mat('#6f7f85'),.19,.16,.05);
+ box(g,.13,.025,.09,mat('#d2d8d5'),.21,.2,.06);
+ const scanner=box(g,.2,.015,.12,mat('#be5350',.25),-.05,.145,.2);
+ const light=new THREE.PointLight('#e85e52',.35,1);light.position.set(-.05,.18,.2);g.add(light);
+ return g;
+}
+function makeFurnitureVisual(type,ghost){
+ const g=group();let width,depth,height;
+ if(type==='shelf'){
+  width=BUILD_DEFS.shelf.width;depth=BUILD_DEFS.shelf.depth;height=BUILD_DEFS.shelf.height;
+  const steel=mat('#687c87',.42,.6),deck=mat('#9aa7aa',.55,.35),back=mat('#536975');
+  for(const x of [-width/2+.08,width/2-.08])for(const z of [-depth/2+.05,depth/2-.05])box(g,.07,height,.07,steel,x,height/2,z);
+  box(g,width-.12,height-.18,.055,back,0,height/2,-depth/2+.03);
+  for(const level of [0,.62,1.24,1.86])box(g,width,.07,depth,deck,0,.23+level,0);
+  const header=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.28),new THREE.MeshBasicMaterial({map:canvasSign('رف متجر','STORE SHELF')}));header.position.set(0,2.08,depth/2+.015);g.add(header);
+ }else if(type==='cooler'){
+  width=BUILD_DEFS.cooler.width;depth=BUILD_DEFS.cooler.depth;height=BUILD_DEFS.cooler.height;
+  box(g,width,height,depth,mat('#d2dce0',.35,.28),0,height/2,0);
+  box(g,width-.14,height-.22,.045,mat('#8fb7c1',.2,.1),0,height/2,depth/2+.02);
+  for(const y of [.48,.94,1.4])box(g,width-.16,.045,depth-.13,mat('#9aa9ad'),0,y,0);
+  for(const x of [-.36,.36])box(g,.035,height-.3,.055,mat('#526b7b',.3),x,height/2,depth/2+.05);
+  const handle=box(g,.035,.55,.05,mat('#637984',.35),width/2-.12,1,.08);
+ }else if(type==='register'){
+  width=BUILD_DEFS.register.width;depth=BUILD_DEFS.register.depth;height=BUILD_DEFS.register.height;
+  const r=makeRegister();g.add(r);
+ }else{width=1;depth=1;height=1}
+ if(ghost){
+  g.traverse(o=>{if(o.isMesh){const m=o.material.clone();m.transparent=true;m.opacity=.48;m.depthWrite=false;o.material=m}});
+ }
+ return {group:g,width,depth,height};
+}
+let nextFixtureId=2;
+function getTable(){return fixtures.find(f=>f.type==='table')}
+function getRegister(){return fixtures.find(f=>f.type==='register')}
+function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
+const SAVE_KEY='market-master-save-v4';
+let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,staff:0,warehouse:{},storeOpen:false,history:[]};
+let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0;
+try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
+for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
+function notify(text){const el=$('#toast');el.textContent=text;el.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display='none',2200)}
+function updateMission(){
+ const placed=getShelves().length>0,stocked=getShelves().some(f=>f.productId&&f.stock>0),register=!!getRegister();
+ let step=0,heading='اشترِ أول رف وضعه في مكان مناسب',hint='ابدأ من البناء والأثاث. الغرفة فارغة باستثناء طاولة العمل.';
+ if(placed){step=1;heading='اشترِ منتجات من الموردين';hint='اشترِ كمية أولية من منتج واحد على الأقل.'}
+ if(stocked){step=2;heading='ضع جهاز الكاشير على الطاولة';hint='اشترِ جهاز الكاشير وضعه فوق طاولة العمل.'}
+ if(register){step=3;heading='جهّز رفاً وافتح المتجر';hint='تأكد من وجود منتجات معروضة ثم افتح المتجر لاستقبال العملاء.'}
+ if(state.storeOpen){step=4;heading='استقبل أول عميل وأكمل أول عملية بيع';hint='تابع العملاء عند الكاشير. يمكنك الدفع بنفسك أو توظيف كاشير.'}
+ missionStep=step;
+ $('#missionText').textContent=heading;$('#missionHint').textContent=hint;
+ $('#missionBar').style.width=(step/4*100)+'%';
 }
 function sync(){
- stock=totalWarehouse()+totalDisplay();
- $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;
- $('#stockTop').textContent=stock;$('#queueTop').textContent=checkoutQueue.length;
- $('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';
- save();if(openPanel)renderPanel(openPanel);
+ $('#cash').textContent=money(state.cash);$('#day').textContent=state.day;
+ $('#daySales').textContent=money(state.daySales);$('#served').textContent=state.served;
+ $('#storeToggle').textContent=state.storeOpen?'المتجر مفتوح':'المتجر مغلق';
+ $('#storeToggle').classList.toggle('primary',!state.storeOpen);
+ updateMission();save();
+ if($('#panelWrap').style.display==='flex')renderPanel(currentPanel);
 }
-function addProductRow(p,showPurchase){
- const shelfCount=shelves.filter(sh=>sh.productId===p.id).reduce((n,sh)=>n+(shelfStocks[sh.n]||0),0);
- const count=inventory[p.id]||0;
- const canRestock=count>0;
- return '<div class="product-row"><div class="product-info"><i class="product-swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · سعر البيع '+money(p.price)+'</small><small>المستودع '+count+' · على الرفوف '+shelfCount+'</small></div></div><div class="product-actions">'+(showPurchase?'<button class="primary" data-buy="'+p.id+'">شراء 12</button>':'')+'<button data-price-down="'+p.id+'">−</button><button data-price-up="'+p.id+'">+</button></div></div>';
+function productById(id){return products.find(p=>p.id===id)}
+function fixtureAt(x,z,exclude){
+ return fixtures.find(f=>f!==exclude&&f.type!=='register'&&Math.abs(x-f.x)<(f.width||1)/2+.48&&Math.abs(z-f.z)<(f.depth||1)/2+.48);
+}
+function startPlacement(type){
+ const def=BUILD_DEFS[type];if(!def){notify('نوع أثاث غير معروف');return}
+ if(type==='register'&&getRegister()){notify('جهاز الكاشير موجود بالفعل');return}
+ if(type==='register'&&!getTable()){notify('لا توجد طاولة لوضع جهاز الكاشير');return}
+ if(placement){cancelPlacement()}
+ const visual=makeFurnitureVisual(type,true);scene.add(visual.group);
+ placement={type,cost:def.cost,width:visual.width,depth:visual.depth,height:visual.height,group:visual.group,rotation:0,x:0,z:0,valid:false};
+ if(type==='register'){const t=getTable();placement.x=t.x+.25;placement.z=t.z;placement.group.position.set(placement.x,1.2,placement.z)}
+ else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const pos=player.position.clone().add(forward.multiplyScalar(2.7));placement.x=clamp(Math.round(pos.x*2)/2,-7.5,7.5);placement.z=clamp(Math.round(pos.z*2)/2,-6.5,6.5);placement.group.position.set(placement.x,0,placement.z)}
+ placement.group.rotation.y=placement.rotation;
+ $('#buildControls').style.display='flex';$('#buildStatus').style.display='block';grid.visible=true;closePanel();
+ checkPlacement();
+}
+function cancelPlacement(){
+ if(!placement)return;
+ scene.remove(placement.group);placement.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()}});
+ placement=null;$('#buildControls').style.display='none';$('#buildStatus').style.display='none';grid.visible=false;
+}
+function checkPlacement(){
+ if(!placement)return false;
+ let valid=true;
+ if(placement.type==='register'){
+  const t=getTable();valid=!!t&&!getRegister();
+  if(t){placement.x=t.x+.22;placement.z=t.z;placement.group.position.set(placement.x,t.height+.05,placement.z)}
+ }else{
+  const x=placement.x,z=placement.z;
+  valid=Math.abs(x)+placement.width/2<8.25&&Math.abs(z)+placement.depth/2<7.15;
+  if(fixtures.some(f=>f.type!=='register'&&Math.abs(x-f.x)<(placement.width+f.width)/2+.18&&Math.abs(z-f.z)<(placement.depth+f.depth)/2+.18))valid=false;
+  placement.group.position.set(x,0,z);
+ }
+ placement.valid=valid;
+ placement.group.traverse(o=>{if(o.isMesh&&o.material&&o.material.color)o.material.color.set(valid?'#70d9ab':'#eb7770')});
+ $('#buildStatus').textContent=placement.type==='register'?'ثبّت جهاز الكاشير فوق طاولة العمل':(valid?'المكان مناسب · اضغط تثبيت':'المكان مشغول أو خارج حدود الغرفة');
+ $('#confirmPlace').disabled=!valid;
+ return valid;
+}
+function confirmPlacement(){
+ if(!placement||!checkPlacement())return;
+ if(state.cash<placement.cost){notify('الرصيد لا يكفي لشراء هذه القطعة');return}
+ state.cash-=placement.cost;
+ const def=BUILD_DEFS[placement.type],real=makeFurnitureVisual(placement.type,false);
+ scene.add(real.group);real.group.position.copy(placement.group.position);real.group.rotation.y=placement.rotation;
+ const f={id:nextFixtureId++,type:placement.type,x:placement.x,z:placement.z,rotation:placement.rotation,group:real.group,width:real.width,depth:real.depth,height:real.height,productId:null,stock:0};
+ fixtures.push(f);
+ if(f.type==='register')f.group.position.set(f.x,getTable().height+.05,f.z);
+ if(f.type==='shelf'||f.type==='cooler'){f.slots=[];f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
+ cancelPlacement();sync();notify('تم شراء '+def.name+' وتثبيته');
+}
+function makePriceTag(f){
+ const holder=group();const plane=new THREE.Mesh(new THREE.PlaneGeometry(.85,.28),new THREE.MeshBasicMaterial({map:canvasSign('غير محدد','PRICE TAG')}));holder.add(plane);
+ holder.position.set(0,.15,(f.depth||1)/2+.045);return holder;
+}
+function updatePriceTag(f){
+ if(!f.priceTag)return;
+ const p=productById(f.productId),txt=p?money(p.price):'اختر منتجاً';
+ const c=document.createElement('canvas');c.width=320;c.height=100;const x=c.getContext('2d');
+ x.fillStyle='#fff7de';x.fillRect(0,0,320,100);x.strokeStyle='#b78d4e';x.lineWidth=5;x.strokeRect(3,3,314,94);
+ x.fillStyle='#20394c';x.textAlign='center';x.direction='rtl';x.font='bold 24px system-ui';x.fillText(p?p.name:'بدون منتج',160,39);
+ x.font='bold 31px system-ui';x.fillStyle='#9c3f31';x.fillText(txt,160,80);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ f.priceTag.children[0].material.map=tex;f.priceTag.children[0].material.needsUpdate=true;
+}
+function makePriceTag(f){const holder=group();const plane=new THREE.Mesh(new THREE.PlaneGeometry(.85,.28),new THREE.MeshBasicMaterial({color:'#fff4d8'}));holder.add(plane);holder.position.set(0,.12,(f.depth||1)/2+.05);return holder}
+function updateShelf(f){
+ if(f.productModels){f.productModels.forEach(m=>{f.group.remove(m);m.traverse(o=>{if(o.isMesh){o.geometry.dispose()}})});f.productModels=[]}
+ else f.productModels=[];
+ const p=productById(f.productId);if(!p||!f.stock){updatePriceTag(f);return}
+ const capacity=12,display=Math.min(f.stock,capacity),positions=[];
+ for(let level=0;level<3;level++)for(let col=0;col<4;col++)positions.push({x:-.78+col*.52,y:.38+level*.57,z:(f.depth||1)/2-.28});
+ for(let i=0;i<display;i++){
+  const item=makeProduct(p),pos=positions[i];item.position.set(pos.x,pos.y,pos.z);f.group.add(item);f.productModels.push(item);
+ }
+ updatePriceTag(f);
+}
+function validStockShelf(f){return f&&(f.type==='shelf'||f.type==='cooler')}
+function restockShelf(f,amount){
+ if(!f||!f.productId){notify('عيّن منتجاً لهذا الرف أولاً');return}
+ const p=productById(f.productId),warehouse=state.warehouse[p.id]||0,capacity=12-f.stock;
+ const n=Math.min(amount,warehouse,capacity);
+ if(n<=0){notify(capacity<=0?'الرف ممتلئ':'المستودع لا يحتوي على هذا المنتج');return}
+ state.warehouse[p.id]-=n;f.stock+=n;updateShelf(f);sync();notify('نُقلت '+n+' وحدات إلى الرف');
+}
+function productShelfPanel(f){
+ selectedFixture=f;currentPanel='shelf';$('#panelTitle').textContent='إعداد الرف';
+ let html='<div class="notice">اختر منتجاً من المستودع. كل رف مخصص لمنتج واحد، وسعر البيع الذي تحدده سيظهر على بطاقة السعر.</div>';
+ html+='<div class="row"><span>حالة الرف</span><b>'+(f.productId?'معروض':'فارغ')+'</b></div>';
+ html+='<div class="row"><span>الكمية المعروضة</span><b>'+f.stock+' / 12</b></div>';
+ html+='<div class="field"><label>المنتج المخصص لهذا الرف</label><select id="shelfProduct"><option value="">اختر منتجاً</option>'+products.map(p=>'<option value="'+p.id+'" '+(p.id===f.productId?'selected':'')+'>'+p.name+' · '+(state.warehouse[p.id]||0)+' في المستودع</option>').join('')+'</select></div>';
+ html+='<div class="panel-actions"><button class="primary" id="saveShelfProduct">حفظ المنتج</button><button id="restock6">تعبئة 6 وحدات</button><button id="restockAll">تعبئة المتاح</button></div>';
+ if(f.productId){const p=productById(f.productId);html+='<div class="row"><span>سعر البيع</span><b>'+money(p.price)+'</b></div>'}
+ $('#panelContent').innerHTML=html;
+ $('#saveShelfProduct').onclick=()=>{const id=$('#shelfProduct').value;if(!id){notify('اختر منتجاً');return}const p=productById(id);if(!p){notify('المنتج غير موجود');return}f.productId=id;f.stock=0;updateShelf(f);closePanel();sync();notify('تم تخصيص '+p.name+' للرف')};
+ $('#restock6').onclick=()=>restockShelf(f,6);
+ $('#restockAll').onclick=()=>restockShelf(f,12);
+ $('#panelWrap').style.display='flex';
+}
+let currentPanel='';
+function openPanel(name){currentPanel=name;$('#panelWrap').style.display='flex';renderPanel(name)}
+function closePanel(){currentPanel='';$('#panelWrap').style.display='none'}
+function productRow(p){
+ const inWarehouse=state.warehouse[p.id]||0;
+ const onShelves=getShelves().filter(f=>f.productId===p.id).reduce((n,f)=>n+f.stock,0);
+ return '<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · '+p.unit+' · المستودع '+inWarehouse+' · الرفوف '+onShelves+'</small></div></div><div class="row-actions"><button data-down="'+p.id+'">−</button><b>'+money(p.price)+'</b><button data-up="'+p.id+'">+</button></div></div>';
 }
 function renderPanel(name){
- const titles={store:'إدارة المتجر',cashier:'الكاشير ونقطة البيع',inventory:'المخزون والرفوف',suppliers:'الموردون والمشتريات',finance:'الأداء المالي',staff:'الموظفون والتشغيل'};
- $('#panelTitle').textContent=titles[name]||'الإدارة';
+ const titles={build:'البناء والأثاث',suppliers:'الموردون وشراء البضائع',inventory:'المخزون وتحديد الأسعار',cashier:'الكاشير وطابور العملاء',finance:'الإدارة المالية',shelf:'إعداد الرف'};
+ $('#panelTitle').textContent=titles[name]||'إدارة المتجر';
  let html='';
- if(name==='cashier'){
-  html='<div class="cards"><div class="card"><small>طلبات بانتظار الدفع</small><strong>'+checkoutQueue.length+'</strong></div><div class="card"><small>مبيعات اليوم</small><strong>'+money(daySales)+'</strong></div><div class="card"><small>عملاء تمت خدمتهم</small><strong>'+customers+'</strong></div></div><p class="muted">'+(staff?'يوجد موظف كاشير؛ سيتولى الطلبات تلقائياً.':'اقترب من صندوق الدفع واضغط زر التفاعل، أو استخدم الزر هنا لمعالجة الطلب التالي.')+'</p>';
-  if(checkoutQueue.length){
-   html+='<h3>طابور العملاء</h3>';
-   checkoutQueue.forEach((c,i)=>{const total=c.order.reduce((sum,line)=>sum+line.qty*line.price,0);const desc=c.order.map(line=>productById(line.id).name+' × '+line.qty).join('، ');html+='<div class="row"><div><b>العميل '+(i+1)+'</b><small class="muted" style="display:block">'+desc+'</small></div><b>'+money(total)+'</b></div>'});
-  }else html+='<div class="card"><b>لا يوجد عملاء في الطابور حالياً</b><p class="muted">تأكد من توفر المنتجات على الرفوف، وسيواصل العملاء التسوق.</p></div>';
-  html+='<div class="panel-actions"><button class="primary" id="processSale" '+(checkoutQueue.length?'':'disabled')+'>مسح المنتجات وإتمام البيع</button></div>';
- }else if(name==='inventory'){
-  html='<div class="cards"><div class="card"><small>المخزون الكلي</small><strong>'+stock+'</strong></div><div class="card"><small>في المستودع</small><strong>'+totalWarehouse()+'</strong></div><div class="card"><small>معروض على الرفوف</small><strong>'+totalDisplay()+'</strong></div></div><p class="muted">اضغط زر التفاعل قرب الرف لنقل المنتجات من المستودع إلى العرض. شراء الموردين يضيف وحدات إلى المستودع.</p>';
-  PRODUCTS.forEach(p=>html+=addProductRow(p,false));
+ if(name==='build'){
+  html='<div class="notice">ابدأ بتجهيز الغرفة بنفسك. اشترِ القطعة، ثم اسحب إصبعك على أرضية المتجر لتحديد موضعها. يمكنك تدويرها قبل التثبيت.</div>';
+  html+='<div class="cards">';
+  ['shelf','cooler','register'].forEach(type=>{const d=BUILD_DEFS[type];html+='<div class="card"><b>'+d.name+'</b><strong>'+money(d.cost)+'</strong><small>'+d.width+'م × '+d.depth+'م</small><div class="panel-actions"><button class="primary" data-build="'+type+'">شراء ووضع</button></div></div>'});
+  html+='</div><h3>الأثاث الموجود</h3>';
+  html+=fixtures.map(f=>'<div class="row"><span>'+(f.type==='table'?'طاولة العمل':f.type==='shelf'?'رف معدني':f.type==='cooler'?'ثلاجة عرض':'جهاز كاشير')+'</span><span class="tag">'+(f.productId?(productById(f.productId)?.name||'منتج'):f.type==='table'?'أساسي':'موضوع')+'</span></div>').join('');
  }else if(name==='suppliers'){
-  html='<div class="card"><b>مشتريات التوريد</b><p class="muted">كل طلب يضيف 12 وحدة إلى المستودع. تُخصم تكلفة الشراء فوراً من النقد المتاح.</p></div>';
-  PRODUCTS.forEach(p=>{html+='<div class="product-row"><div class="product-info"><i class="product-swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>تكلفة الوحدة '+money(p.cost)+' · رصيد '+(inventory[p.id]||0)+'</small></div></div><button class="primary" data-buy="'+p.id+'">شراء 12 · '+money(p.cost*12)+'</button></div>'});
+  html='<div class="notice">هذه أسعار شراء محاكاة داخل اللعبة بالدينار الأردني. تُخصم قيمة الطلب فوراً ويُضاف المنتج إلى المستودع. لا تُحسب أي مبيعات قبل مرور العميل على الكاشير.</div>';
+  products.forEach(p=>{html+='<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>تكلفة المورد '+money(p.cost)+' لكل '+p.unit+' · في المستودع '+(state.warehouse[p.id]||0)+'</small></div></div><button class="primary" data-order="'+p.id+'">شراء 8 · '+money(p.cost*8)+'</button></div>'});
+ }else if(name==='inventory'){
+  html='<div class="cards"><div class="card"><small>المستودع</small><strong>'+Object.values(state.warehouse).reduce((a,b)=>a+b,0)+'</strong></div><div class="card"><small>المعروض</small><strong>'+getShelves().reduce((n,f)=>n+f.stock,0)+'</strong></div><div class="card"><small>الرفوف</small><strong>'+getShelves().length+'</strong></div></div>';
+  html+='<div class="notice">حدّد سعر البيع بنفسك. مراقبة الفرق بين سعر البيع وتكلفة المورد تساعدك على ضبط هامش الربح.</div>';
+  products.forEach(p=>{html+=productRow(p)});
+  html+='<h3>توزيع المنتجات</h3>';
+  html+=getShelves().map(f=>'<div class="row"><span>رف #'+f.id+' · '+(f.productId?(productById(f.productId)?.name||''):'فارغ')+'</span><button data-shelf="'+f.id+'">إعداد الرف</button></div>').join('')||'<p class="muted">لم تشترِ أي رف بعد.</p>';
+ }else if(name==='cashier'){
+  html='<div class="cards"><div class="card"><small>بالانتظار</small><strong>'+checkoutQueue.length+'</strong></div><div class="card"><small>مبيعات اليوم</small><strong>'+money(state.daySales)+'</strong></div><div class="card"><small>عمليات البيع</small><strong>'+state.served+'</strong></div></div>';
+  if(checkoutQueue.length){
+   html+='<h3>طابور الدفع</h3>';
+   checkoutQueue.forEach((c,i)=>{const total=c.order.reduce((n,l)=>n+l.qty*l.price,0);html+='<div class="row"><span>عميل '+(i+1)+' · '+c.order.map(l=>productById(l.id).name+' × '+l.qty).join('، ')+'</span><b>'+money(total)+'</b></div>'});
+   html+='<button id="checkoutNow" class="primary">مسح المنتجات وإتمام البيع</button>';
+  }else html+='<div class="notice">لا يوجد عميل جاهز للدفع حالياً. افتح المتجر بعد وضع المنتجات على الرفوف وتركيب جهاز الكاشير.</div>';
+  html+='<div class="row"><span>جهاز الكاشير</span><b>'+(getRegister()?'مثبّت':'غير موجود')+'</b></div><div class="row"><span>موظف كاشير</span><b>'+state.staff+'</b></div>';
+  if(!state.staff)html+='<div class="panel-actions"><button id="hireCashier">توظيف كاشير · 40 د.أ</button></div>';
  }else if(name==='finance'){
-  const gross=revenue-soldCost,net=gross-operatingExpenses;
-  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(cash)+'</strong></div><div class="card"><small>إجمالي الإيرادات</small><strong>'+money(revenue)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(soldCost)+'</strong></div><div class="card"><small>المصروفات التشغيلية</small><strong>'+money(operatingExpenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong class="'+(net>=0?'status-good':'status-bad')+'">'+money(net)+'</strong></div></div><h3>مؤشرات التشغيل</h3><div class="row"><span>الوحدات المباعة</span><b>'+unitsSold+'</b></div><div class="row"><span>عدد العملاء المخدومين</span><b>'+customers+'</b></div><div class="row"><span>العملاء في الطابور</span><b>'+checkoutQueue.length+'</b></div><div class="row"><span>معدل هامش الربح</span><b>'+(revenue?Math.round(gross/revenue*100):0)+'%</b></div><h3>آخر المبيعات</h3>';
-  html+=salesHistory.length?salesHistory.slice(0,8).map(x=>'<div class="row"><span>'+x.label+'</span><b>'+money(x.total)+'</b></div>').join(''):'<p class="muted">لا توجد عمليات بيع مكتملة بعد.</p>';
- }else if(name==='staff'){
-  html='<div class="cards"><div class="card"><small>عدد الموظفين</small><strong>'+staff+'</strong></div><div class="card"><small>رواتب اليوم القادم</small><strong>'+money(staff*85)+'</strong></div><div class="card"><small>نظام الكاشير</small><strong>'+(staff?'تلقائي':'يدوي')+'</strong></div></div><p class="muted">الموظف الأول يتولى معالجة طابور الكاشير تلقائياً. تكلفة التوظيف 700$، والراتب 85$ لكل يوم تشغيلي.</p><button class="primary" id="hire" '+(cash>=700?'':'disabled')+'>توظيف موظف كاشير · $700</button>';
- }else{
-  html='<div class="cards"><div class="card"><small>النقد</small><strong>'+money(cash)+'</strong></div><div class="card"><small>عملاء ينتظرون</small><strong>'+checkoutQueue.length+'</strong></div><div class="card"><small>مخزون المستودع</small><strong>'+totalWarehouse()+'</strong></div></div><h3>دورة العمل</h3><div class="row"><span>1. شراء البضائع من المورد</span><span class="pill">الموردون</span></div><div class="row"><span>2. تعبئة الرفوف من المستودع</span><span class="pill">داخل المتجر</span></div><div class="row"><span>3. العملاء يختارون المنتجات</span><span class="pill">تلقائي</span></div><div class="row"><span>4. إتمام الدفع عند الكاشير</span><span class="pill">'+(staff?'تلقائي':'يدوي')+'</span></div><div class="panel-actions"><button class="primary" id="openSupplier">شراء بضاعة</button><button id="openCashier">فتح الكاشير</button><button id="nextDay">بدء يوم جديد</button></div><p class="muted">هدف اليوم: '+money(Math.max(0,500-daySales))+' للوصول إلى 500$ مبيعات.</p>';
+  const gross=state.revenue-state.soldCost,net=gross-state.expenses;
+  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(state.cash)+'</strong></div><div class="card"><small>الإيرادات</small><strong>'+money(state.revenue)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(state.soldCost)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>المصروفات</small><strong>'+money(state.expenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong>'+money(net)+'</strong></div></div>';
+  html+='<div class="row"><span>هامش الربح الإجمالي</span><b>'+(state.revenue?((gross/state.revenue)*100).toFixed(1):'0.0')+'%</b></div><div class="row"><span>الوحدات المباعة</span><b>'+state.history.reduce((n,x)=>n+x.qty,0)+'</b></div><h3>آخر الفواتير</h3>';
+  html+=state.history.length?state.history.slice(0,10).map(x=>'<div class="row"><span>اليوم '+x.day+' · '+x.qty+' وحدات</span><b>'+money(x.total)+'</b></div>').join(''):'<p class="muted">لا توجد فواتير بعد.</p>';
+  html+='<div class="panel-actions"><button id="nextDay">إنهاء اليوم وبدء يوم جديد</button></div>';
+ }else if(name==='shelf'){
+  html='<p class="muted">اختر منتجاً وخصصه لهذا الرف.</p>';
  }
  $('#panelContent').innerHTML=html;
- $('#processSale')?.addEventListener('click',processCheckout);
- $('#hire')?.addEventListener('click',()=>{if(cash<700){toast('النقد غير كافٍ للتوظيف');return}cash-=700;operatingExpenses+=700;staff++;sync();toast('تم توظيف كاشير؛ ستُعالج الطلبات تلقائياً')});
+ document.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>startPlacement(b.dataset.build));
+ document.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>orderProduct(b.dataset.order));
+ document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>setPrice(b.dataset.up,.05));
+ document.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>setPrice(b.dataset.down,-.05));
+ document.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{const f=fixtures.find(x=>x.id===Number(b.dataset.shelf));if(f)productShelfPanel(f)});
+ $('#checkoutNow')?.addEventListener('click',()=>processCheckout(false));
+ $('#hireCashier')?.addEventListener('click',hireCashier);
  $('#nextDay')?.addEventListener('click',nextDay);
- $('#openSupplier')?.addEventListener('click',()=>open('suppliers'));
- $('#openCashier')?.addEventListener('click',()=>open('cashier'));
- document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>buyStock(btn.dataset.buy)));
- document.querySelectorAll('[data-price-up]').forEach(btn=>btn.addEventListener('click',()=>changePrice(btn.dataset.priceUp,.1)));
- document.querySelectorAll('[data-price-down]').forEach(btn=>btn.addEventListener('click',()=>changePrice(btn.dataset.priceDown,-.1)));
 }
-function buyStock(id){
- const p=productById(id);if(!p)return;
- const qty=12,total=qty*p.cost;
- if(cash<total){toast('النقد غير كافٍ لشراء '+p.name);return}
- cash-=total;inventory[id]=(inventory[id]||0)+qty;sync();toast('تم شراء '+qty+' من '+p.name);
+function orderProduct(id){
+ const p=productById(id),qty=8,total=p.cost*qty;
+ if(state.cash<total){notify('الرصيد لا يكفي لطلب '+p.name);return}
+ state.cash-=total;state.warehouse[id]=(state.warehouse[id]||0)+qty;sync();notify('وصل طلب '+p.name+' · 8 وحدات');
 }
-function changePrice(id,delta){
- const p=productById(id);if(!p)return;p.price=Math.max(.1,Math.round((p.price+delta)*100)/100);
- sync();toast('سعر '+p.name+' أصبح '+money(p.price));
+function setPrice(id,delta){
+ const p=productById(id);p.price=Math.max(.05,Math.round((p.price+delta)*100)/100);
+ shelves.filter(f=>f.productId===id).forEach(updatePriceTag);sync();notify('سعر '+p.name+' أصبح '+money(p.price));
+}
+function hireCashier(){
+ if(state.staff>0){notify('لديك موظف كاشير بالفعل');return}
+ if(state.cash<40){notify('الرصيد لا يكفي للتوظيف');return}
+ state.cash-=40;state.expenses+=40;state.staff=1;sync();notify('تم تعيين موظف كاشير');
 }
 function nextDay(){
- const payroll=staff*85;if(cash<payroll){toast('النقد لا يكفي لصرف الرواتب');return}
- cash-=payroll;operatingExpenses+=payroll;day++;daySales=0;
- toast('بدأ اليوم '+day+' · الرواتب '+money(payroll));sync();open('finance');
+ const payroll=state.staff*12;
+ if(state.cash<payroll){notify('الرصيد لا يكفي لصرف الرواتب');return}
+ state.cash-=payroll;state.expenses+=payroll;state.day++;state.daySales=0;sync();notify('بدأ اليوم '+state.day+' · الرواتب '+money(payroll));
 }
-function routeCustomer(c,points,after){
- c.route=points;c.routeIndex=0;c.afterWalk=after;c.state='walking';
+function openStore(){
+ if(state.storeOpen){state.storeOpen=false;sync();notify('تم إغلاق المتجر');return}
+ if(!getRegister()){notify('اشترِ جهاز الكاشير وضعه على طاولة العمل أولاً');return}
+ if(!getShelves().some(f=>f.productId&&f.stock>0)){notify('ضع منتجات على رف واحد على الأقل قبل الافتتاح');return}
+ state.storeOpen=true;spawnClock=2;sync();notify('تم افتتاح المتجر · يمكنك استقبال العملاء');
 }
-function assignCustomer(c){
- const available=shelves.filter(sh=>(shelfStocks[sh.n]||0)>0);
- if(!available.length){c.state='idle';c.timer=2.5;return}
- const sh=available[Math.floor(Math.random()*available.length)];
- c.targetShelf=sh;c.order=[];if(c.basketGoods)c.basketGoods.visible=false;
- const approachZ=sh.z+1.45;
- if(sh.z>0)routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x+2,0,0),new THREE.Vector3(sh.x+2,0,approachZ),new THREE.Vector3(sh.x,0,approachZ)],'shopping');
- else routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x,0,0),new THREE.Vector3(sh.x,0,approachZ)],'shopping');
+function makeHuman(clothing,skinColor,hairColor){
+ const root=group();
+ const skin=mat(skinColor||'#b98260',.86),cloth=mat(clothing,.82),pants=mat('#354455'),hair=mat(hairColor||'#342b26'),shoe=mat('#27343d');
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.48,5,12),cloth);torso.position.y=1.13;root.add(torso);
+ const pelvis=new THREE.Mesh(new THREE.BoxGeometry(.38,.23,.25),pants);pelvis.position.y=.77;root.add(pelvis);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.16,12),skin);neck.position.y=1.51;root.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.205,18,14),skin);head.scale.set(.92,1.12,.9);head.position.y=1.73;root.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.21,16,10,0,Math.PI*2,0,Math.PI*.56),hair);hairCap.position.y=1.79;root.add(hairCap);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),skin);nose.scale.set(.7,.8,1.1);nose.position.set(0,1.7,.19);root.add(nose);
+ for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),mat('#202a30'));eye.position.set(x,1.76,.178);root.add(eye)}
+ const limb=(side,isArm)=>{
+  const pivot=group(root);pivot.position.set(side*(isArm?.285:.125),isArm?1.31:.72,0);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(isArm?.09:.105,isArm?.29:.32,4,10),isArm?cloth:pants);upper.position.y=isArm?-.2:-.2;pivot.add(upper);
+  const lowerPivot=group(pivot);lowerPivot.position.y=isArm?-.39:-.4;
+  const lower=new THREE.Mesh(new THREE.CapsuleGeometry(isArm?.075:.09,isArm?.29:.31,4,10),isArm?cloth:pants);lower.position.y=-.19;lowerPivot.add(lower);
+  if(isArm){const hand=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),skin);hand.position.y=-.4;lowerPivot.add(hand)}
+  else{const foot=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.32),shoe);foot.position.set(0,-.39,.07);lowerPivot.add(foot)}
+  return {pivot,lower:lowerPivot};
+ };
+ const leftArm=limb(-1,true),rightArm=limb(1,true),leftLeg=limb(-1,false),rightLeg=limb(1,false);
+ return {root,leftArm,rightArm,leftLeg,rightLeg};
 }
-function beginCheckoutTrip(c){
- const sh=c.targetShelf,points=[];
- if(sh&&sh.z>0){points.push(new THREE.Vector3(sh.x+2,0,sh.z+1.45));points.push(new THREE.Vector3(sh.x+2,0,0))}
- else points.push(new THREE.Vector3(c.g.position.x,0,0));
- points.push(new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,5.4),new THREE.Vector3(-8,0,5.4));
- routeCustomer(c,points,'queue');
+const avatar=makeHuman('#315f86','#bd896a','#30251e');scene.add(avatar.root);avatar.root.position.set(0,0,4);
+const player=avatar.root;
+let animTime=0;
+function animateHuman(h,amount,time){
+ const swing=Math.sin(time*10)*amount;
+ h.leftArm.pivot.rotation.x=swing*.8;h.rightArm.pivot.rotation.x=-swing*.8;
+ h.leftLeg.pivot.rotation.x=-swing;h.rightLeg.pivot.rotation.x=swing;
+ h.leftArm.lower.rotation.x=-.12;h.rightArm.lower.rotation.x=-.12;
 }
-function updateCustomers(dt){
- for(const c of shoppers){
-  if(c.state==='idle'){
-   c.timer-=dt;if(c.timer<=0)assignCustomer(c);
-  }else if(c.state==='walking'){
-   const point=c.route[c.routeIndex];if(!point){c.state=c.afterWalk;continue}
-   const dx=point.x-c.g.position.x,dz=point.z-c.g.position.z,dist=Math.hypot(dx,dz);
-   if(dist<.12){
-    c.routeIndex++;
-    if(c.routeIndex>=c.route.length){
-     if(c.afterWalk==='shopping'){c.state='shopping';c.timer=1.1+Math.random()*1.4}
-     else if(c.afterWalk==='queue'){c.state='queue';if(!checkoutQueue.includes(c))checkoutQueue.push(c);sync()}
-     else if(c.afterWalk==='idle'){c.state='idle';c.timer=2+Math.random()*3;c.g.position.set(-10+Math.random()*2,0,9);if(c.basketGoods)c.basketGoods.visible=false}
-    }
-   }else{const step=Math.min(dist,1.65*dt);c.g.position.x+=dx/dist*step;c.g.position.z+=dz/dist*step;c.g.rotation.y=Math.atan2(dx,dz)}
-  }else if(c.state==='shopping'){
-   c.timer-=dt;
-   if(c.timer<=0){
-    const sh=c.targetShelf,p=productById(sh.productId),available=shelfStocks[sh.n]||0;
-    if(p&&available>0){const qty=Math.min(available,1+Math.floor(Math.random()*3));shelfStocks[sh.n]-=qty;updateShelfVisual(sh);c.order=[{id:p.id,qty,price:p.price}];if(c.basketGoods)c.basketGoods.visible=true;}
-    beginCheckoutTrip(c);sync();
-   }
-  }else if(c.state==='queue'){
-   const index=checkoutQueue.indexOf(c),targetX=-8+Math.max(0,index)*.9;
-   c.g.position.x=THREE.MathUtils.lerp(c.g.position.x,targetX,.07);
-   c.g.position.z=THREE.MathUtils.lerp(c.g.position.z,5.4,.07);
-  }
+const cameraPivot=new THREE.Vector3();
+function setView(v){view=v;$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v!=='first';}
+setView(view);
+function makeShopper(){
+ const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
+ const p=palettes[Math.floor(Math.random()*palettes.length)];
+ const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);h.root.position.set((Math.random()-.5)*3.5,0,7.25);
+ return {human:h,root:h.root,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null};
+}
+function isBlocked(x,z,ignore){
+ if(Math.abs(x)>8.35||Math.abs(z)>7.35)return true;
+ for(const f of fixtures){
+  if(f===ignore||f.type==='register')continue;
+  const dx=Math.abs(x-f.x),dz=Math.abs(z-f.z);
+  if(dx<(f.width||1)/2+.28&&dz<(f.depth||1)/2+.28)return true;
  }
- if(staff>0&&checkoutQueue.length){
-  cashierTimer+=dt;if(cashierTimer>=4.5){cashierTimer=0;processCheckout(true)}
- }
-}
-function processCheckout(automatic=false){
- const c=checkoutQueue.shift();if(!c){toast('لا يوجد طلب جاهز للدفع');return}
- let total=0,cost=0,qty=0;
- for(const line of c.order){const p=productById(line.id);if(!p)continue;total+=line.qty*line.price;cost+=line.qty*p.cost;qty+=line.qty}
- if(qty===0){toast('الطلب فارغ؛ تم تجاوز العميل');c.state='idle';c.timer=1;sync();return}
- cash+=total;revenue+=total;daySales+=total;soldCost+=cost;unitsSold+=qty;customers++;
- salesHistory.unshift({label:'اليوم '+day+' · '+qty+' وحدات',total,items:c.order.map(line=>({id:line.id,qty:line.qty}))});salesHistory=salesHistory.slice(0,12);
- routeCustomer(c,[new THREE.Vector3(-8,0,0),new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,9)],'idle');
- sync();toast((automatic?'تمت خدمة العميل تلقائياً · ':'تم إتمام البيع · ')+money(total));
-}
-function updateActionPrompt(){
- const nearShelf=shelves.find(sh=>Math.hypot(player.position.x-sh.x,player.position.z-(sh.z+1))<3.35);
- const nearCashier=Math.hypot(player.position.x+8,player.position.z-6.4)<3.8;
- const label=nearShelf?'تعبئة الرف':nearCashier?'الكاشير':'تفاعل';
- $('#interactBtn').textContent=label;
-}
-function interact(){
- const nearShelf=shelves.map(sh=>({sh,d:Math.hypot(player.position.x-sh.x,player.position.z-(sh.z+1))})).sort((a,b)=>a.d-b.d)[0];
- if(nearShelf&&nearShelf.d<3.35){
-  const sh=nearShelf.sh,p=productById(sh.productId),available=inventory[sh.productId]||0,capacity=sh.packages.length-(shelfStocks[sh.n]||0);
-  if(capacity<=0){toast('الرف ممتلئ بالفعل');return}
-  const amount=Math.min(6,capacity,available);
-  if(amount<=0){toast('نفد مخزون '+p.name+' · اطلب بضاعة من الموردين');return}
-  inventory[sh.productId]-=amount;shelfStocks[sh.n]=(shelfStocks[sh.n]||0)+amount;updateShelfVisual(sh);sync();toast('تمت تعبئة '+amount+' من '+p.name);return;
- }
- if(Math.hypot(player.position.x+8,player.position.z-6.4)<3.8){processCheckout();return}
- toast('اقترب من رف أو من صندوق الكاشير للتفاعل');
-}
-document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.panel)));
-$('#manageBtn').onclick=()=>open('finance');$('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');$('#closePanel').onclick=close;
-$('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')close()});
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='v')setView(view==='third'?'first':'third');if(k==='e')interact();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()},{passive:false});
-window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-const joystick=$('#joystick'),joyKnob=$('#joyKnob');
-let joyPointer=null,dragging=false,lastX=0,lastY=0;
-function resetJoystick(){joyPointer=null;move.x=0;move.z=0;joyKnob.style.transform='translate(0px,0px)'}
-function updateJoystick(e){
- const rect=joystick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;const max=rect.width*.34,len=Math.hypot(dx,dy);
- if(len>max){dx=dx/len*max;dy=dy/len*max}
- move.x=dx/max;move.z=dy/max;joyKnob.style.transform='translate('+dx+'px,'+dy+'px)';
-}
-joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});
-joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();updateJoystick(e)}});
-joystick.addEventListener('pointerup',e=>{if(e.pointerId===joyPointer)resetJoystick()});
-joystick.addEventListener('pointercancel',resetJoystick);
-joystick.addEventListener('lostpointercapture',resetJoystick);
-$('#sprintBtn').addEventListener('click',()=>{sprint=!sprint;$('#sprintBtn').classList.toggle('active',sprint);$('#sprintBtn').textContent=sprint?'إيقاف الركض':'ركض'});
-$('#interactBtn').addEventListener('click',interact);
-$('#interactBtn').addEventListener('contextmenu',e=>e.preventDefault());
-renderer.domElement.addEventListener('pointerdown',e=>{
- if(openPanel)return;
- if(e.pointerType==='mouse'&&e.button!==0)return;
- if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.43)return;
- dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);
-});
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.35,.55)});
-['pointerup','pointercancel','pointerleave'].forEach(n=>renderer.domElement.addEventListener(n,()=>dragging=false));
-function blocked(x,z){
- if(Math.abs(x)>11.6||Math.abs(z)>9.5)return true;
- if(shelves.some(sh=>Math.abs(x-sh.x)<1.85&&Math.abs(z-sh.z)<.82))return true;
- if(x>-9.9&&x<-6.1&&z>6.25&&z<7.85)return true;
  return false;
 }
+const GRID=.5;
+function cellFor(x,z){return {x:clamp(Math.round(x/GRID),-16,16),z:clamp(Math.round(z/GRID),-14,14)}}
+function pathfind(start,target){
+ const a=cellFor(start.x,start.z),b=cellFor(target.x,target.z);
+ const key=(x,z)=>x+','+z,queue=[a],came=new Map([[key(a.x,a.z),null]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ let found=false,head=0;
+ while(head<queue.length&&head<2000){
+  const cur=queue[head++];if(cur.x===b.x&&cur.z===b.z){found=true;break}
+  for(const d of dirs){
+   const x=cur.x+d[0],z=cur.z+d[1],k=key(x,z);
+   if(x<-16||x>16||z<-14||z>14||came.has(k))continue;
+   if(!(x===b.x&&z===b.z)&&isBlocked(x*GRID,z*GRID))continue;
+   came.set(k,key(cur.x,cur.z));queue.push({x,z});
+  }
+ }
+ if(!found)return [new THREE.Vector3(target.x,0,target.z)];
+ let k=key(b.x,b.z),cells=[];
+ while(k){const t=k.split(',').map(Number);cells.push(t);k=came.get(k)}
+ cells.reverse();return cells.slice(1).map(c=>new THREE.Vector3(c[0]*GRID,0,c[1]*GRID));
+}
+function moveCustomer(c,target,after){
+ c.route=pathfind(c.root.position,target);c.routeIndex=0;c.after=after;c.state='walking';
+}
+function shelfApproach(f){
+ const v=new THREE.Vector3(Math.sin(f.rotation),0,Math.cos(f.rotation));
+ return {x:f.x+v.x*((f.depth||1)/2+1),z:f.z+v.z*((f.depth||1)/2+1)};
+}
+function registerApproach(){
+ const r=getRegister();if(!r)return {x:-4.1,z:-.2};
+ return {x:r.x+1,z:r.z+1.15};
+}
+function spawnCustomer(){
+ const available=getShelves().filter(f=>f.productId&&f.stock>0);
+ if(!state.storeOpen||!available.length||!getRegister()||customers.length>=4)return;
+ const c=makeShopper();customers.push(c);
+ const target=available[Math.floor(Math.random()*available.length)];
+ c.target=target;moveCustomer(c,shelfApproach(target),'shopping');
+}
+function updateCustomers(dt){
+ for(let i=customers.length-1;i>=0;i--){
+  const c=customers[i];
+  if(c.state==='walking'){
+   const point=c.route[c.routeIndex];
+   if(!point){finishCustomerRoute(c);continue}
+   const dx=point.x-c.root.position.x,dz=point.z-c.root.position.z,dist=Math.hypot(dx,dz);
+   if(dist<.12){c.routeIndex++;if(c.routeIndex>=c.route.length)finishCustomerRoute(c)}
+   else{
+    const step=Math.min(dist,2.35*dt);c.root.position.x+=dx/dist*step;c.root.position.z+=dz/dist*step;c.root.rotation.y=Math.atan2(dx,dz);animateHuman(c.human,1,animTime+i);
+   }
+  }else if(c.state==='shopping'){
+   c.timer-=dt;if(c.timer<=0){
+    const f=c.target,p=productById(f.productId);
+    if(f&&p&&f.stock>0){
+     const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
+     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];updateShelf(f);
+     c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');
+    }else{moveCustomer(c,{x:0,z:7},'leave')}
+   }
+  }else if(c.state==='queue'){
+   const index=checkoutQueue.indexOf(c);const pos=queuePosition(Math.max(0,index));
+   c.root.position.x=THREE.MathUtils.lerp(c.root.position.x,pos.x,.11);
+   c.root.position.z=THREE.MathUtils.lerp(c.root.position.z,pos.z,.11);
+  }else if(c.state==='leaving'){
+   c.timer-=dt;if(c.timer<=0){scene.remove(c.root);customers.splice(i,1)}
+  }
+ }
+ if(state.staff>0&&checkoutQueue.length){cashierClock+=dt;if(cashierClock>=3.2){cashierClock=0;processCheckout(true)}}
+ if(state.storeOpen){spawnClock+=dt;if(spawnClock>8.5){spawnClock=0;spawnCustomer()}}
+}
+function queuePosition(index){
+ const a=registerApproach();return {x:a.x+(index%2)*.65,z:a.z+Math.floor(index/2)*.85}
+}
+function finishCustomerRoute(c){
+ if(c.after==='shopping'){c.state='shopping';c.timer=1.5+Math.random()*1.2}
+ else if(c.after==='queue'){c.state='queue';if(!checkoutQueue.includes(c))checkoutQueue.push(c);sync()}
+ else if(c.after==='leave'){c.state='leaving';c.timer=2.5}
+}
+function processCheckout(automatic){
+ const c=checkoutQueue.shift();if(!c){notify('لا يوجد عميل ينتظر الدفع');return}
+ const total=c.order.reduce((n,l)=>n+l.qty*l.price,0),cost=c.order.reduce((n,l)=>n+l.qty*l.cost,0),qty=c.order.reduce((n,l)=>n+l.qty,0);
+ if(!qty){notify('الفاتورة فارغة');return}
+ state.cash+=total;state.revenue+=total;state.daySales+=total;state.soldCost+=cost;state.served++;
+ state.history.unshift({day:state.day,total,qty,items:c.order.map(l=>({id:l.id,qty:l.qty,price:l.price}))});state.history=state.history.slice(0,20);
+ c.state='leaving';c.timer=2.5;moveCustomer(c,{x:0,z:7},'leave');
+ sync();notify((automatic?'أكمل الكاشير عملية البيع · ':'تمت عملية البيع · ')+money(total));
+}
+function nearestFixture(maxDistance){
+ let best=null,dist=maxDistance;
+ for(const f of fixtures){if(f.type==='table')continue;const d=Math.hypot(player.position.x-f.x,player.position.z-f.z);if(d<dist){best=f;dist=d}}
+ const t=getTable(),dt=t?Math.hypot(player.position.x-t.x,player.position.z-t.z):999;
+ if(dt<dist){best=t;dist=dt}
+ return best;
+}
+function interact(){
+ const f=nearestFixture(2.8);
+ if(!f){notify('اقترب من رف أو جهاز أو طاولة للتفاعل');return}
+ if(f.type==='shelf'||f.type==='cooler'){productShelfPanel(f);return}
+ if(f.type==='register'){openPanel('cashier');return}
+ if(f.type==='table'){if(getRegister()){openPanel('cashier')}else{notify('طاولة العمل جاهزة؛ اشترِ جهاز الكاشير من البناء وضعه فوقها')}return}
+}
+function updateInteractLabel(){
+ const f=nearestFixture(2.8);
+ $('#interactBtn').textContent=!f?'تفاعل':(f.type==='shelf'||f.type==='cooler')?'إعداد الرف':f.type==='register'?'الكاشير':'الطاولة';
+}
+function updatePlacementPointer(e){
+ if(!placement)return;
+ pointerNdc.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+ raycaster.setFromCamera(pointerNdc,camera);
+ const hit=new THREE.Vector3();if(!raycaster.ray.intersectPlane(floorPlane,hit))return;
+ placement.x=clamp(Math.round(hit.x*2)/2,-7.5,7.5);placement.z=clamp(Math.round(hit.z*2)/2,-6.5,6.5);
+ checkPlacement();
+}
+function rotatePlacement(){if(!placement||placement.type==='register')return;placement.rotation=(placement.rotation+Math.PI/2)%(Math.PI*2);placement.group.rotation.y=placement.rotation;checkPlacement()}
+$('#confirmPlace').onclick=confirmPlacement;$('#cancelPlace').onclick=cancelPlacement;$('#rotateBtn').onclick=rotatePlacement;
+$('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');
+$('#storeToggle').onclick=openStore;$('#manageBtn')?.addEventListener('click',()=>openPanel('finance'));
+$('#closePanel').onclick=closePanel;$('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')closePanel()});
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e')interact();if(k==='v')setView(view==='third'?'first':'third');if(k==='escape')cancelPlacement();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()},{passive:false});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const joystick=$('#joystick'),joyKnob=$('#joyKnob');
+function resetJoystick(){joystickPointer=null;move.x=0;move.z=0;joyKnob.style.transform='translate(0px,0px)'}
+function updateJoystick(e){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,max=r.width*.34;
+ let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}
+ move.x=dx/max;move.z=dy/max;joyKnob.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();updateJoystick(e)}});
+joystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)resetJoystick()});
+joystick.addEventListener('pointercancel',resetJoystick);joystick.addEventListener('lostpointercapture',resetJoystick);
+$('#sprintBtn').onclick=()=>{sprint=!sprint;$('#sprintBtn').classList.toggle('active',sprint);$('#sprintBtn').textContent=sprint?'إيقاف الركض':'ركض'};
+$('#interactBtn').onclick=interact;
+let cameraDrag=false,cameraPointer=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(placement){updatePlacementPointer(e);return}
+ if(currentPanel)return;
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.40)return;
+ if(e.clientY<80)return;
+ cameraDrag=true;cameraPointer=e.pointerId;lastLook={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture?.(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(placement){updatePlacementPointer(e);return}
+ if(!cameraDrag||e.pointerId!==cameraPointer)return;
+ const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};
+ yaw-=dx*.0115;pitch=clamp(pitch-dy*.009,-.32,1.08);
+});
+['pointerup','pointercancel','pointerleave'].forEach(n=>renderer.domElement.addEventListener(n,e=>{if(e.pointerId===cameraPointer){cameraDrag=false;cameraPointer=null}}));
 function animate(now){
- requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- if(!openPanel){
+ requestAnimationFrame(animate);const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;animTime+=dt;
+ if(!currentPanel&&!placement){
   let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
   let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+move.z;
   const len=Math.hypot(ix,iz);
-  if(len){
-   ix/=len;iz/=len;const c=Math.cos(yaw),sn=Math.sin(yaw);
-   const speed=playerSpeed*(sprint?1.55:1),dx=(ix*c+iz*sn)*speed*dt,dz=(-ix*sn+iz*c)*speed*dt;
+  if(len>.02){
+   ix/=Math.max(1,len);iz/=Math.max(1,len);
+   const c=Math.cos(yaw),sn=Math.sin(yaw),speed=4.7*(sprint?1.55:1);
+   const dx=(ix*c+iz*sn)*speed*dt,dz=(-ix*sn+iz*c)*speed*dt;
    const nx=player.position.x+dx,nz=player.position.z+dz;
-   if(!blocked(nx,player.position.z))player.position.x=nx;
-   if(!blocked(player.position.x,nz))player.position.z=nz;
-   player.rotation.y=Math.atan2(dx,dz);
-  }
+   if(!isBlocked(nx,player.position.z))player.position.x=nx;
+   if(!isBlocked(player.position.x,nz))player.position.z=nz;
+   player.rotation.y=Math.atan2(dx,dz);animateHuman(avatar,1,animTime);
+  }else animateHuman(avatar,0,animTime);
  }
  if(view==='first'){
-  camera.position.set(player.position.x,player.position.y+1.58,player.position.z);
-  camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
+  camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
  }else{
-  const offset=new THREE.Vector3(Math.sin(yaw)*6.4,3.55,Math.cos(yaw)*6.4);
-  const desired=new THREE.Vector3(player.position.x+offset.x,offset.y,player.position.z+offset.z);
-  camera.position.lerp(desired,.16);camera.lookAt(player.position.x,1.05,player.position.z);
+  const radius=5.0,cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*radius*cp,1.35+sp*radius,player.position.z+Math.cos(yaw)*radius*cp);
+  camera.position.lerp(desired,.19);camera.lookAt(player.position.x,1.05,player.position.z);
  }
  updateCustomers(dt);
- actionPromptTimer+=dt;
- if(actionPromptTimer>.22){actionPromptTimer=0;updateActionPrompt()}
+ if(Math.floor(now/220)!==Math.floor((now-dt*1000)/220))updateInteractLabel();
  renderer.render(scene,camera);
 }
-
-sync();requestAnimationFrame(animate);
+function restoreFixtures(){
+ const oldShelves=Array.isArray(state.fixtures)?state.fixtures:[];
+ for(const data of oldShelves){
+  if(!BUILD_DEFS[data.type])continue;
+  if(data.type==='register'&&!getTable())continue;
+  const v=makeFurnitureVisual(data.type,false);scene.add(v.group);
+  v.group.position.set(data.x,data.type==='register'?getTable().height+.05:0,data.z);v.group.rotation.y=data.rotation||0;
+  const f={...data,group:v.group,width:v.width,depth:v.depth,height:v.height,productId:data.productId||null,stock:Number(data.stock||0)};
+  fixtures.push(f);if(f.type==='shelf'||f.type==='cooler'){f.priceTag=makePriceTag(f);f.group.add(f.priceTag);updateShelf(f)}
+ }
+}
+function persistFixtures(){
+ state.fixtures=fixtures.filter(f=>f.type!=='table').map(f=>({id:f.id,type:f.type,x:f.x,z:f.z,rotation:f.rotation,productId:f.productId,stock:f.stock||0}));
+}
+const originalSave=save;
+save=function(){persistFixtures();originalSave()};
+restoreFixtures();
+function cleanupRestore(){
+ fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
+}
+cleanupRestore();sync();
+requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight)});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
