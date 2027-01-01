@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14263a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>Market Master — محاكي إدارة المتاجر</title>
 <style>
 .product-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #304b63;flex-wrap:wrap}.product-info{display:flex;align-items:center;gap:9px;min-width:130px;flex:1}.product-swatch{width:34px;height:34px;border-radius:10px;border:1px solid #ffffff55;flex:none}.product-row small{display:block;color:var(--muted);font-size:11px}.product-actions{display:flex;gap:5px;flex-wrap:wrap}.product-actions button{font-size:11px;padding:6px 8px;min-height:36px}.status-good{color:#72ddb7}.status-warn{color:#f4c66c}.status-bad{color:#f18a7d}
@@ -376,6 +380,7 @@ function animate(now){
 
 sync();requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight)});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body>
 </html>
