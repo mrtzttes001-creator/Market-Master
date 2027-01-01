@@ -752,7 +752,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   if(cameraTouches.size>=2){
    const distance=cameraTouchDistance(),delta=distance-lastPinch;lastPinch=distance;
    if(view==='third')cameraDistance=clamp(cameraDistance-delta*.014,3.2,7.5);
-   else{camera.fov=clamp(camera.fov+delta*.04,52,78);camera.updateProjectionMatrix()}
+   else{camera.fov=clamp(camera.fov-delta*.04,52,78);camera.updateProjectionMatrix()}
    return;
   }
  }
