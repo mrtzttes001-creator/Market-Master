@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#14263a">
 <title>Market Master — محاكي إدارة المتاجر</title>
 <style>
+.product-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #304b63;flex-wrap:wrap}.product-info{display:flex;align-items:center;gap:9px;min-width:130px;flex:1}.product-swatch{width:34px;height:34px;border-radius:10px;border:1px solid #ffffff55;flex:none}.product-row small{display:block;color:var(--muted);font-size:11px}.product-actions{display:flex;gap:5px;flex-wrap:wrap}.product-actions button{font-size:11px;padding:6px 8px;min-height:36px}.status-good{color:#72ddb7}.status-warn{color:#f4c66c}.status-bad{color:#f18a7d}
 :root{--navy:#14263a;--navy2:#1c354d;--panel:#203d56;--gold:#f0bd58;--mint:#67d7b0;--text:#f4f7fb;--muted:#b4c4d2;--line:#45627a;--danger:#f17b72}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b7c8d3;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
 button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;border-radius:12px;padding:9px 12px;min-height:42px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{transform:scale(.97)}button.primary{background:var(--gold);color:#182b3c;border-color:var(--gold);font-weight:800}button.active{border-color:var(--gold);color:var(--gold)}
@@ -44,14 +45,14 @@ button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;bo
 <header class="topbar">
  <div class="brand">MARKET MASTER<small>BUSINESS SIMULATOR</small></div>
  <div class="stats">
-  <div class="stat">النقد <b id="cash">$10,000</b></div><div class="stat">اليوم <b id="day">1</b></div><div class="stat">العملاء <b id="customers">0</b></div><div class="stat">المخزون <b id="stockTop">60</b></div>
+  <div class="stat">النقد <b id="cash">$10,000</b></div><div class="stat">اليوم <b id="day">1</b></div><div class="stat">العملاء <b id="customers">0</b></div><div class="stat">الطابور <b id="queueTop">0</b></div><div class="stat">المخزون <b id="stockTop">60</b></div>
  </div>
  <div class="top-actions"><button id="viewBtn">منظور أول</button><button id="manageBtn" class="primary">الإدارة</button></div>
 </header>
 <nav class="side">
- <button data-panel="store"><span>▦</span> المتجر</button><button data-panel="inventory"><span>▤</span> المخزون</button><button data-panel="finance"><span>◫</span> المالية</button><button data-panel="staff"><span>♙</span> الموظفون</button>
+ <button data-panel="store"><span>▦</span> المتجر</button><button data-panel="cashier"><span>▣</span> الكاشير</button><button data-panel="inventory"><span>▤</span> المخزون</button><button data-panel="suppliers"><span>▤</span> الموردون</button><button data-panel="finance"><span>◫</span> المالية</button><button data-panel="staff"><span>♙</span> الموظفون</button>
 </nav>
-<aside class="objective"><h3>مهمة اليوم</h3><b>حقق أول 500$ مبيعات</b><div class="progress"><i id="missionBar"></i></div><div class="muted"><span id="salesProgress">$0</span> / $500</div><p class="tip muted" style="margin:7px 0 0">اقترب من الرف واضغط تفاعل لإعادة تعبئته.</p></aside>
+<aside class="objective"><h3>مهمة اليوم</h3><b>خدمة العملاء وتحقيق 500$ مبيعات</b><div class="progress"><i id="missionBar"></i></div><div class="muted"><span id="salesProgress">$0</span> / $500</div><p class="tip muted" style="margin:7px 0 0">أعد تعبئة الرفوف وعالج طلبات العملاء عند الكاشير.</p></aside>
 <div class="hint" id="hint">اسحب العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا</div>
 <div class="crosshair" id="crosshair"></div>
 <div class="joystick" id="joystick" aria-label="عصا الحركة الافتراضية">
@@ -81,20 +82,50 @@ cube(26,.35,22,M.floor,0,-.2,0);cube(26,6,.35,M.wall,0,2.8,-11);cube(.35,6,22,M.
 cube(8,1,.18,M.navy,0,4.85,-10.72);cube(7.5,.1,.08,M.gold,0,5.42,-10.6);
 for(let x=-9;x<=9;x+=6){cube(.13,.08,17,mat('#fff1c7'),x,5.55,0)}
 // Store entrance, cashier and service counter
-cube(3.4,1.05,1.3,M.navy,-8,.52,7);cube(1.3,.13,1,M.metal,-8,1.12,7);cube(.55,.44,.48,M.dark,-8,1.42,6.78);
+cube(3.4,1.05,1.3,M.navy,-8,.52,7);cube(1.3,.13,1,M.metal,-8,1.12,7);cube(.55,.44,.48,M.dark,-8,1.42,6.78);cube(.32,.06,.26,M.gold,-8,1.25,6.63);cube(.38,.48,.08,M.dark,-7.72,1.52,6.82);
 cube(2.3,2.8,.8,mat('#7897a5'),10,1.4,7);for(let i=0;i<3;i++)cube(.58,2.25,.05,M.glass,9.35+i*.65,1.4,6.55);
 // Produce display near entrance
 for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(['#d66c42','#e4b94c','#6b9c61'][i%3]));p.position.set(-10+i*.42,.8,3.7);scene.add(p)}
 const shelves=[];
-const colors=['#df7048','#e3bd54','#5d9fba','#77a66e','#c57faa','#d9d1bd'];
-function makeShelf(x,z,n){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);g.add(new THREE.Mesh(new THREE.BoxGeometry(3.05,2.45,.16),mat('#566d7b')));for(let level=0;level<4;level++){const plank=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.92),M.wood);plank.position.set(0,.43+level*.62,.48);g.add(plank);for(let j=0;j<7;j++){const p=new THREE.Mesh(new THREE.BoxGeometry(.31,.37,.34),mat(colors[(j+level+n)%colors.length],.55));p.position.set(-1.35+j*.45,.69+level*.62,.48);g.add(p)}}shelves.push({x,z,g,n});}
+const PRODUCTS=[
+ {id:'bread',name:'خبز طازج',category:'مخبوزات',price:2.5,cost:1.1,color:'#d98945'},
+ {id:'milk',name:'حليب كامل الدسم',category:'ألبان',price:3.2,cost:1.9,color:'#6ba7d8'},
+ {id:'juice',name:'عصير البرتقال',category:'مشروبات',price:2.8,cost:1.4,color:'#e7a23f'},
+ {id:'apple',name:'تفاح أحمر',category:'فواكه',price:1.4,cost:.65,color:'#d75d57'},
+ {id:'rice',name:'أرز فاخر',category:'مواد أساسية',price:4.5,cost:3.1,color:'#dfd4b4'},
+ {id:'soap',name:'صابون منزلي',category:'منظفات',price:2.1,cost:.95,color:'#65a98c'}
+];
+const colors=PRODUCTS.map(p=>p.color);
+function makeShelf(x,z,n){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ g.add(new THREE.Mesh(new THREE.BoxGeometry(3.05,2.45,.16),mat('#566d7b')));
+ const product=PRODUCTS[n%PRODUCTS.length],packages=[];
+ for(let level=0;level<4;level++){
+  const plank=new THREE.Mesh(new THREE.BoxGeometry(3.2,.12,.92),M.wood);plank.position.set(0,.43+level*.62,.48);g.add(plank);
+  for(let j=0;j<7;j++){
+   const p=new THREE.Group();p.position.set(-1.35+j*.45,.69+level*.62,.48);
+   const pack=new THREE.Mesh(new THREE.BoxGeometry(.31,.37,.34),mat(product.color,.55));p.add(pack);
+   const label=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.012),mat('#f5eee0',.9));label.position.set(0,0,.177);p.add(label);
+   g.add(p);packages.push(p);
+  }
+ }
+ const shelf={x,z,g,n,productId:product.id,packages,display:8};shelves.push(shelf);
+}
 [[-7,-3],[-2,-3],[3,-3],[8,-3],[-7,3],[-2,3],[3,3]].forEach((p,i)=>makeShelf(p[0],p[1],i));
 // Shop details: planters, windows and ceiling features
 function planter(x,z){cube(.8,.45,.8,mat('#92714f'),x,.22,z);const leaves=mat('#4c8c68');for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.8,7),leaves);leaf.position.set(x+(i-2)*.13,.86,z);scene.add(leaf)}}
 planter(-11,-8);planter(11,-8);cube(2,.12,.1,M.gold,0,3.8,-10.55);
 // NPC shoppers with simple detailed bodies
 const shoppers=[];
-function shopper(x,z,color,phase){const g=new THREE.Group();g.position.set(x,0,z);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.72,4,8),mat(color));body.position.y=.85;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.21,14,12),mat('#c99370'));head.position.y=1.48;g.add(head);const bag=cube(.22,.32,.12,mat('#354b61'),.31,.65,.05,g);shoppers.push({g,phase});}
+function shopper(x,z,color,phase){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.72,4,8),mat(color));body.position.y=.85;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.21,14,12),mat('#c99370'));head.position.y=1.48;g.add(head);
+ const bag=new THREE.Group();bag.position.set(.32,.62,.05);g.add(bag);
+ const basket=new THREE.Mesh(new THREE.BoxGeometry(.34,.22,.27),mat('#314d62'));basket.position.y=.03;bag.add(basket);
+ for(let x=-1;x<=1;x+=2)cube(.025,.18,.025,mat('#9bb0bd'),x*.15,.15,.1,bag);
+ shoppers.push({g,phase,state:'idle',timer:Math.random()*3,order:[],route:[],routeIndex:0,afterWalk:'',targetShelf:null});
+}
 shopper(-5,0,'#315d88',.2);shopper(1,0,'#a55c43',2.3);shopper(6,1,'#526d55',4.5);shopper(5,-7,'#76618b',1.1);
 // Player avatar
 const player=new THREE.Group();player.position.set(0,0,8);scene.add(player);
