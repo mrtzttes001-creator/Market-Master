@@ -242,6 +242,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js';
 import { Sky } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js';
+import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -578,6 +579,7 @@ const WORLD_ASSETS={
  register:{url:'https://cdn.mint.gg/owned-artifacts/878489d1c2169d2fa4ac794e6005d7ccd695c23445d125c43054c2a29a7d658f'},
  humanMale:{url:'https://mint.gg/free-3d-models/download/realistic-human.glb'},
  humanFemale:{url:'https://mint.gg/free-3d-models/download/realistic-woman.glb'},
+ humanAnimated:{url:'https://mint.gg/api/moving-packs/free/realistic-human'},
  storefront:{url:'https://cdn.mint.gg/owned-artifacts/c50a50e3a3df5ddd1d2ea5a95c7147283b17b88644f43d9045376b93600f5e8f'}
 };
 function clearGeneratedGroup(root){
@@ -592,6 +594,36 @@ function clearGeneratedGroup(root){
 function replaceWorldModel(root,source,targetHeight){
  const fitted=fitExternalModel(source,targetHeight);
  clearGeneratedGroup(root);root.add(fitted.model);return fitted;
+}
+function upgradeHumanModel(h,source,clips=[]){
+ if(!h||!h.assetRoot)return;
+ clearGeneratedGroup(h.assetRoot);
+ const fitted=fitExternalModel(source,1.76);
+ h.fallbackParts.forEach(part=>{part.visible=false});
+ h.assetRoot.add(fitted.model);
+ h.importedStatic=true;h.mixer=null;h.walkAction=null;h.idleAction=null;h.currentAction=null;
+ if(clips&&clips.length){
+  h.mixer=new THREE.AnimationMixer(fitted.model);
+  const walk=clips.find(c=>/walk|walking|run/i.test(c.name))||clips[0];
+  const idle=clips.find(c=>/idle|stand|rest/i.test(c.name));
+  if(walk)h.walkAction=h.mixer.clipAction(walk);
+  if(idle)h.idleAction=h.mixer.clipAction(idle);
+  if(h.idleAction){h.currentAction=h.idleAction;h.idleAction.play()}
+  else if(h.walkAction){h.currentAction=h.walkAction;h.walkAction.play();h.walkAction.setEffectiveTimeScale(0)}
+ }
+ return fitted;
+}
+function driveHuman(h,moving,dt,time){
+ if(h.mixer){
+  const next=moving?(h.walkAction||h.currentAction):(h.idleAction||null);
+  if(next&&next!==h.currentAction){
+   h.currentAction?.fadeOut(.14);next.reset().fadeIn(.14).play();h.currentAction=next;
+  }
+  if(h.walkAction)h.walkAction.setEffectiveTimeScale(moving?1:0);
+  h.mixer.update(dt);
+ }else if(h.importedStatic){
+  h.root.position.y=moving?.025+Math.abs(Math.sin(time*9))*.018:0;
+ }else animateHuman(h,moving?1:0,time);
 }
 function loadRealWorldModels(){
  Object.entries(WORLD_ASSETS).forEach(([id,asset])=>{
@@ -740,7 +772,7 @@ function makeRegister(){
  return g;
 }
 function fitExternalModel(source,targetHeight){
- const model=source.clone(true);
+ const model=cloneSkeleton(source);
  const initial=new THREE.Box3().setFromObject(model),initialSize=initial.getSize(new THREE.Vector3());
  const factor=targetHeight/Math.max(.001,initialSize.y);
  model.scale.setScalar(factor);
@@ -1061,7 +1093,9 @@ function makeHuman(clothing,skinColor,hairColor){
   return {pivot,lower:lowerPivot};
  };
  const leftArm=limb(-1,true),rightArm=limb(1,true),leftLeg=limb(-1,false),rightLeg=limb(1,false);
- return {root,leftArm,rightArm,leftLeg,rightLeg};
+ const fallbackParts=[...root.children];
+ const assetRoot=group(root);
+ return {root,leftArm,rightArm,leftLeg,rightLeg,fallbackParts,assetRoot,mixer:null,walkAction:null,idleAction:null,currentAction:null,importedStatic:false};
 }
 const streetPedestrians=[];
 function makeStreetPedestrians(){
