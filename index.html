@@ -456,10 +456,22 @@ function makeFurnitureVisual(type,ghost){
  const g=group();let width,depth,height;
  if(type==='shelf'){
   width=BUILD_DEFS.shelf.width;depth=BUILD_DEFS.shelf.depth;height=BUILD_DEFS.shelf.height;
-  const steel=mat('#687c87',.42,.6),deck=mat('#9aa7aa',.55,.35),back=mat('#536975');
-  for(const x of [-width/2+.08,width/2-.08])for(const z of [-depth/2+.05,depth/2-.05])box(g,.07,height,.07,steel,x,height/2,z);
-  box(g,width-.12,height-.18,.055,back,0,height/2,-depth/2+.03);
-  for(const level of [0,.62,1.24,1.86])box(g,width,.07,depth,deck,0,.23+level,0);
+  const steel=mat('#657177',.38,.72),deck=mat('#a7aaa4',.62,.25),back=mat('#7f8987',.72),edge=mat('#59676a',.4,.62);
+  for(const x of [-width/2+.065,width/2-.065]){
+   for(const z of [-depth/2+.05,depth/2-.05]){
+    box(g,.065,height,.065,steel,x,height/2,z);
+    box(g,.12,.07,.11,edge,x,.035,z);
+   }
+   box(g,.055,height-.18,.055,edge,x,height/2,-depth/2+.025);
+  }
+  box(g,width-.14,height-.18,.045,back,0,height/2,-depth/2+.02);
+  for(const level of [.29,.86,1.43]){
+   box(g,width-.08,.07,depth-.08,deck,0,level,0);
+   box(g,width-.1,.065,.055,edge,0,level+.065,depth/2-.075);
+   box(g,.045,.1,.05,steel,-width/2+.1,level+.08,depth/2-.09);
+   box(g,.045,.1,.05,steel,width/2-.1,level+.08,depth/2-.09);
+  }
+  box(g,width,.075,depth,deck,0,2.02,0);
   const header=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.28),new THREE.MeshBasicMaterial({map:canvasSign('رف متجر','STORE SHELF')}));header.position.set(0,2.08,depth/2+.015);g.add(header);
  }else if(type==='cooler'){
   width=BUILD_DEFS.cooler.width;depth=BUILD_DEFS.cooler.depth;height=BUILD_DEFS.cooler.height;
@@ -483,7 +495,7 @@ function getRegister(){return fixtures.find(f=>f.type==='register')}
 function getShelves(){return fixtures.filter(f=>f.type==='shelf'||f.type==='cooler')}
 const SAVE_KEY='market-master-save-v4';
 let state={cash:450,day:1,daySales:0,revenue:0,soldCost:0,expenses:0,served:0,unitsSold:0,equipmentInvestment:0,staff:0,warehouse:{},prices:{},storeOpen:false,history:[]};
-let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
+let placement=null,selectedFixture=null,view='third',yaw=0,pitch=.12,cameraDistance=5,sprint=false,showCharacter=state.showCharacter!==false,move={x:0,z:0},keys={},joystickPointer=null,lookPointer=null,lastLook={x:0,y:0},lastFrame=performance.now(),spawnClock=0,cashierClock=0,missionStep=0,autosaveClock=0;
 try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(saved)state={...state,...saved,warehouse:{...(saved.warehouse||{})},history:Array.isArray(saved.history)?saved.history:[]}}catch{}
 for(const p of products){if(state.warehouse[p.id]===undefined)state.warehouse[p.id]=0;if(state.prices&&state.prices[p.id]!==undefined)p.price=Number(state.prices[p.id])}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch{}}
@@ -737,7 +749,7 @@ function animateHuman(h,amount,time){
  h.leftArm.lower.rotation.x=-.12;h.rightArm.lower.rotation.x=-.12;
 }
 const cameraPivot=new THREE.Vector3();
-function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v!=='first';}
+function setView(v){view=v;camera.fov=70;camera.updateProjectionMatrix();$('#viewBtn').textContent=v==='third'?'منظور ثالث':'منظور أول';$('#characterBtn').textContent=showCharacter?'الشخصية ✓':'الشخصية —';$('#crosshair').style.display=v==='first'?'block':'none';avatar.root.visible=v==='third'&&showCharacter;}
 setView(view);
 function makeShopper(){
  const palettes=[['#7c5a49','#c88f6c','#332821'],['#506e8c','#a96f56','#29242a'],['#8b6749','#d1a17d','#6b5142'],['#3e695f','#bf8b70','#292a28'],['#7a526d','#a87458','#382b2d']];
@@ -751,7 +763,9 @@ function makeShopper(){
  return {human:h,root:h.root,state:'idle',timer:0,order:[],route:[],routeIndex:0,target:null,basketGoods};
 }
 function isBlocked(x,z,ignore){
- if(Math.abs(x)>8.35||Math.abs(z)>7.35)return true;
+ if(x<-23||x>23||z<-7.35||z>33)return true;
+ if(z<7.35&&Math.abs(x)>8.35)return true;
+ if(z>=7.35&&z<8.55&&Math.abs(x)>2.55)return true;
  for(const f of fixtures){
   if(f===ignore||f.type==='register')continue;
   const size=fixtureSize(f),dx=Math.abs(x-f.x),dz=Math.abs(z-f.z);
@@ -934,7 +948,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  }
  if(!cameraDrag||e.pointerId!==cameraPointer)return;
  const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};
- yaw-=dx*.0115;pitch=clamp(pitch-dy*.009,-1.0,1.08);
+ yaw-=dx*.0145;pitch=clamp(pitch-dy*.0105,-1.0,1.08);
 });
 function releaseCameraPointer(e){
  cameraTouches.delete(e.pointerId);
@@ -965,8 +979,8 @@ function animate(now){
   camera.position.set(player.position.x,1.66,player.position.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
  }else{
   const radius=cameraDistance,cp=Math.cos(pitch);
-  const desired=new THREE.Vector3(player.position.x+Math.sin(yaw)*radius*cp,3.25-pitch*1.1,player.position.z+Math.cos(yaw)*radius*cp);
-  camera.position.lerp(desired,.19);camera.lookAt(player.position.x,1.05+pitch*1.45,player.position.z);
+  const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,2.35-pitch*1.25,player.position.z-Math.cos(yaw)*radius*cp);
+  camera.position.lerp(desired,.22);camera.lookAt(player.position.x,1.18+pitch*1.55,player.position.z);
  }
  updateCustomers(dt);
  autosaveClock+=dt;if(autosaveClock>=3){autosaveClock=0;save()}
@@ -988,7 +1002,7 @@ function persistFixtures(){
  state.fixtures=fixtures.filter(f=>f.type!=='table').map(f=>({id:f.id,type:f.type,x:f.x,z:f.z,rotation:f.rotation,productId:f.productId,stock:f.stock||0}));
 }
 const originalSave=save;
-save=function(){persistFixtures();state.prices=Object.fromEntries(products.map(p=>[p.id,p.price]));state.playerPosition={x:player.position.x,z:player.position.z,yaw,pitch,cameraDistance,view};originalSave()};
+save=function(){persistFixtures();state.showCharacter=showCharacter;state.prices=Object.fromEntries(products.map(p=>[p.id,p.price]));state.playerPosition={x:player.position.x,z:player.position.z,yaw,pitch,cameraDistance,view};originalSave()};
 restoreFixtures();
 function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
