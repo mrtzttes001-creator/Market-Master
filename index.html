@@ -638,7 +638,7 @@ function updateCustomers(dt){
     if(f&&p&&f.stock>0&&p.price<=p.reference*1.65){
      if(p.price>p.reference*1.35&&Math.random()<.45){moveCustomer(c,{x:0,z:7},'leave');continue}
      const qty=Math.min(f.stock,1+(Math.random()<.35?1:0));
-     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];if(c.basketGoods){c.basketGoods.clear();const sample=makeProduct(p);sample.scale.setScalar(.38);sample.position.y=.03;c.basketGoods.add(sample);c.basketGoods.visible=true}updateShelf(f);
+     f.stock-=qty;c.order=[{id:p.id,qty,price:p.price,cost:p.cost}];if(c.basketGoods){c.basketGoods.clear();for(let item=0;item<qty;item++){const sample=makeProduct(p);sample.scale.setScalar(.25);sample.position.set((item%2)*.11-.055,.02,Math.floor(item/2)*.08-.03);c.basketGoods.add(sample)}c.basketGoods.visible=true}updateShelf(f);
      c.state='goingCheckout';moveCustomer(c,registerApproach(),'queue');sync();
     }else{moveCustomer(c,{x:0,z:7},'leave')}
    }
