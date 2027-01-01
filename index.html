@@ -176,12 +176,12 @@ const raycaster=new THREE.Raycaster();
 const pointerNdc=new THREE.Vector2();
 const fixtures=[],shelves=[],customers=[],checkoutQueue=[],salesHistory=[];
 const PRODUCT_DEFS=[
- {id:'bread',name:'خبز عربي',category:'مخبوزات',unit:'ربطة',cost:.35,price:.55,reference:.65,color:'#c98744',accent:'#f1d7a4',type:'bread'},
- {id:'milk',name:'حليب طازج',category:'ألبان',unit:'عبوة',cost:.65,price:.85,reference:1.0,color:'#6d9cc3',accent:'#f2f4eb',type:'bottle'},
- {id:'juice',name:'عصير برتقال',category:'مشروبات',unit:'عبوة',cost:.42,price:.65,reference:.8,color:'#e1a03f',accent:'#f8df9b',type:'carton'},
- {id:'apple',name:'تفاح أحمر',category:'فواكه',unit:'حبة',cost:.18,price:.30,reference:.35,color:'#ba4f43',accent:'#759d56',type:'apple'},
- {id:'rice',name:'أرز طويل الحبة',category:'مواد أساسية',unit:'كيس',cost:1.05,price:1.35,reference:1.5,color:'#e2d6b7',accent:'#6f947b',type:'bag'},
- {id:'soap',name:'منظف منزلي',category:'منظفات',unit:'عبوة',cost:.75,price:.99,reference:1.15,color:'#62a8a0',accent:'#f3e8ca',type:'detergent'}
+ {id:'bread',name:'خبز عربي 1 كغم',brand:'مخبز محلي',category:'مخبوزات',unit:'كيس 1 كغم',cost:.32,price:.40,reference:.40,market:'JOD 0.40',source:'Al Qaser Al Sharqi Bakeries عبر Talabat',sourceUrl:'https://www.talabat.com/jordan/grocery/777307/al-qaser-al-sharqi-bakeries-and-sweets-al-seha',color:'#c98744',accent:'#f1d7a4',type:'bread'},
+ {id:'milk',name:'حليب Oldenburger كامل الدسم 1 لتر',brand:'OLDENBURGER',category:'ألبان',unit:'عبوة 1 لتر',cost:.68,price:.85,reference:.85,market:'JOD 0.85',source:'HyperMax Jordan',sourceUrl:'https://www.hypermax.com.jo/mafjor/en',color:'#6d9cc3',accent:'#f2f4eb',type:'bottle'},
+ {id:'juice',name:'عصير Almarai برتقال 1 لتر',brand:'ALMARAI',category:'مشروبات',unit:'عبوة 1 لتر',cost:.88,price:1.10,reference:1.10,market:'JOD 1.10',source:'HyperMax Jordan',sourceUrl:'https://www.hypermax.com.jo/mafjor/en/c/FJOR1520200?currentPage=1',color:'#e1a03f',accent:'#f8df9b',type:'carton'},
+ {id:'apple',name:'تفاح محلي 1 كغم',brand:'FRESH PRODUCE',category:'فواكه',unit:'كيس 1 كغم',cost:.88,price:1.10,reference:1.10,market:'JOD 1.10',source:'Fresh Market عبر Talabat',sourceUrl:'https://www.talabat.com/jordan/grocery/645744/fresh-market-khalda',color:'#ba4f43',accent:'#759d56',type:'apple'},
+ {id:'rice',name:'أرز Tiger متوسط الحبة 1 كغم',brand:'TIGER',category:'مواد أساسية',unit:'كيس 1 كغم',cost:1.00,price:1.25,reference:1.25,market:'JOD 1.25',source:'Carrefour Jordan عبر Talabat',sourceUrl:'https://www.talabat.com/jordan/grocery/600928/carrefour-al-swaifyeh',color:'#e2d6b7',accent:'#6f947b',type:'bag'},
+ {id:'soap',name:'سائل جلي Palmolive Classic 1 لتر',brand:'PALMOLIVE',category:'منظفات',unit:'عبوة 1 لتر',cost:1.20,price:1.50,reference:1.50,market:'JOD 1.50',source:'Carrefour Jordan عبر Talabat',sourceUrl:'https://www.talabat.com/jordan/grocery/600928/carrefour-al-swaifyeh',color:'#62a8a0',accent:'#f3e8ca',type:'detergent'}
 ];
 const products=PRODUCT_DEFS.map(p=>({...p}));
 const BUILD_DEFS={
@@ -430,7 +430,7 @@ function closePanel(){currentPanel='';$('#panelWrap').style.display='none'}
 function productRow(p){
  const inWarehouse=state.warehouse[p.id]||0;
  const onShelves=getShelves().filter(f=>f.productId===p.id).reduce((n,f)=>n+f.stock,0);
- return '<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · '+p.unit+' · المستودع '+inWarehouse+' · الرفوف '+onShelves+'</small></div></div><div class="row-actions"><button data-down="'+p.id+'">−</button><b>'+money(p.price)+'</b><button data-up="'+p.id+'">+</button></div></div>';
+ return '<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · '+p.unit+' · المستودع '+inWarehouse+' · الرفوف '+onShelves+'</small><small>مرجع السوق: '+p.market+' · المصدر: '+p.source+'</small></div></div><div class="row-actions"><button data-down="'+p.id+'">−</button><b>'+money(p.price)+'</b><button data-up="'+p.id+'">+</button></div></div>';
 }
 function renderPanel(name){
  const titles={build:'البناء والأثاث',suppliers:'الموردون وشراء البضائع',inventory:'المخزون وتحديد الأسعار',cashier:'الكاشير وطابور العملاء',finance:'الإدارة المالية',shelf:'إعداد الرف'};
@@ -443,8 +443,8 @@ function renderPanel(name){
   html+='</div><h3>الأثاث الموجود</h3>';
   html+=fixtures.map(f=>'<div class="row"><span>'+(f.type==='table'?'طاولة العمل':f.type==='shelf'?'رف معدني':f.type==='cooler'?'ثلاجة عرض':'جهاز كاشير')+'</span><span class="tag">'+(f.productId?(productById(f.productId)?.name||'منتج'):f.type==='table'?'أساسي':'موضوع')+'</span></div>').join('');
  }else if(name==='suppliers'){
-  html='<div class="notice">هذه أسعار شراء محاكاة داخل اللعبة بالدينار الأردني. تُخصم قيمة الطلب فوراً ويُضاف المنتج إلى المستودع. لا تُحسب أي مبيعات قبل مرور العميل على الكاشير.</div>';
-  products.forEach(p=>{html+='<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>تكلفة المورد '+money(p.cost)+' لكل '+p.unit+' · في المستودع '+(state.warehouse[p.id]||0)+'</small></div></div><button class="primary" data-order="'+p.id+'">شراء 8 · '+money(p.cost*8)+'</button></div>'});
+  html='<div class="notice">سعر البيع الافتراضي يعكس سعراً مرجعياً منشوراً لدى متجر أردني وقت إعداد هذه النسخة. تكلفة المورد أدناه تقدير محاكاة للشراء بالجملة وليست عرض سعر موثقاً. يمكنك تغيير سعر البيع من المخزون.</div>';
+  products.forEach(p=>{html+='<div class="product-row"><div class="product-info"><i class="swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>تكلفة المورد التقديرية '+money(p.cost)+' · مرجع السوق '+p.market+' · بالمستودع '+(state.warehouse[p.id]||0)+'</small><small>'+p.source+'</small></div></div><button class="primary" data-order="'+p.id+'">شراء 8 · '+money(p.cost*8)+'</button></div>'});
  }else if(name==='inventory'){
   html='<div class="cards"><div class="card"><small>المستودع</small><strong>'+Object.values(state.warehouse).reduce((a,b)=>a+b,0)+'</strong></div><div class="card"><small>المعروض</small><strong>'+getShelves().reduce((n,f)=>n+f.stock,0)+'</strong></div><div class="card"><small>الرفوف</small><strong>'+getShelves().length+'</strong></div></div>';
   html+='<div class="notice">حدّد سعر البيع بنفسك. مراقبة الفرق بين سعر البيع وتكلفة المورد تساعدك على ضبط هامش الربح.</div>';
