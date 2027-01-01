@@ -738,7 +738,17 @@ function makeHuman(clothing,skinColor,hairColor){
  const leftArm=limb(-1,true),rightArm=limb(1,true),leftLeg=limb(-1,false),rightLeg=limb(1,false);
  return {root,leftArm,rightArm,leftLeg,rightLeg};
 }
-const avatar=makeHuman('#315f86','#bd896a','#30251e');scene.add(avatar.root);avatar.root.position.set(0,0,4);
+const streetPedestrians=[];
+function makeStreetPedestrians(){
+ const looks=[['#526d7d','#c58b68','#30241f'],['#75604c','#a66e52','#282421'],['#65785c','#d0a17b','#494039'],['#68728a','#b98465','#332a29']];
+ const spots=[[-5.5,10.4],[-1.5,10.9],[4.6,10.25],[5.8,25.3]];
+ spots.forEach(([x,z],i)=>{
+  const look=looks[i%looks.length],human=makeHuman(look[0],look[1],look[2]);scene.add(human.root);human.root.position.set(x,0,z);
+  streetPedestrians.push({human,baseX:x,baseZ:z,phase:i*1.7,speed:i%2?-.42:.34});
+ });
+}
+makeStreetPedestrians();
+const avatar=makeHuman('#365b70','#bd896a','#30251e');scene.add(avatar.root);avatar.root.position.set(0,0,4);
 const player=avatar.root;
 if(state.playerPosition){player.position.set(Number(state.playerPosition.x??0),0,Number(state.playerPosition.z??4));yaw=Number(state.playerPosition.yaw??0);pitch=Number(state.playerPosition.pitch??.12);cameraDistance=clamp(Number(state.playerPosition.cameraDistance??5),3.2,7.5);view=state.playerPosition.view==='first'?'first':'third'}
 let animTime=0;
@@ -901,9 +911,26 @@ function updatePlacementPointer(e){
 function rotatePlacement(){if(!placement||placement.type==='register')return;placement.rotation=(placement.rotation+Math.PI/2)%(Math.PI*2);placement.group.rotation.y=placement.rotation;checkPlacement()}
 $('#confirmPlace').onclick=confirmPlacement;$('#cancelPlace').onclick=cancelPlacement;$('#rotateBtn').onclick=rotatePlacement;
 $('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');
-$('#storeToggle').onclick=openStore;$('#manageBtn')?.addEventListener('click',()=>openPanel('finance'));
-$('#closePanel').onclick=closePanel;$('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')closePanel()});
-document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
+$('#characterBtn').onclick=()=>{showCharacter=!showCharacter;state.showCharacter=showCharacter;setView(view);save()};
+$('#storeToggle').onclick=()=>{openStore();$('#gameMenu').classList.remove('open')};
+$('#menuBtn').onclick=()=>$('#gameMenu').classList.toggle('open');
+$('#closeMenu').onclick=()=>$('#gameMenu').classList.remove('open');
+$('#closePanel').onclick=closePanel;
+$('#panelWrap').addEventListener('click',e=>{if(e.target.id==='panelWrap')closePanel()});
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openPanel(b.dataset.panel);$('#gameMenu').classList.remove('open')}));
+async function enterImmersiveMode(){
+ try{
+  if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});
+ }catch{}
+}
+$('#fullscreenBtn').onclick=async()=>{
+ if(document.fullscreenElement){try{await document.exitFullscreen()}catch{}}
+ else await enterImmersiveMode();
+};
+$('#orientationBtn').onclick=enterImmersiveMode;
+document.addEventListener('fullscreenchange',()=>{$('#fullscreenBtn').textContent=document.fullscreenElement?'إنهاء':'ملء الشاشة'});
+window.addEventListener('orientationchange',()=>{$('#rotateNotice').style.display=innerWidth>innerHeight?'none':''});
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e')interact();if(k==='v')setView(view==='third'?'first':'third');if(k==='escape')cancelPlacement();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()},{passive:false});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const joystick=$('#joystick'),joyKnob=$('#joyKnob');
@@ -983,6 +1010,18 @@ function animate(now){
   camera.position.lerp(desired,.22);camera.lookAt(player.position.x,1.18+pitch*1.55,player.position.z);
  }
  updateCustomers(dt);
+ streetPedestrians.forEach((p,i)=>{
+  const travel=Math.sin(animTime*.28*p.speed*3+p.phase)*1.45;
+  p.human.root.position.x=p.baseX+travel;
+  p.human.root.position.z=p.baseZ+Math.sin(animTime*.2+p.phase)*.12;
+  p.human.root.rotation.y=Math.cos(animTime*.28*p.speed*3+p.phase)>=0?Math.PI/2:-Math.PI/2;
+  animateHuman(p.human,.28,animTime+p.phase);
+ });
+ exteriorCars.forEach(car=>{
+  car.group.position.x+=car.speed*dt;
+  if(car.group.position.x>22)car.group.position.x=-22;
+  if(car.group.position.x< -22)car.group.position.x=22;
+ });
  autosaveClock+=dt;if(autosaveClock>=3){autosaveClock=0;save()}
  if(Math.floor(now/220)!==Math.floor((now-dt*1000)/220))updateInteractLabel();
  renderer.render(scene,camera);
