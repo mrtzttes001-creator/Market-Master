@@ -380,7 +380,7 @@ function makeBuilding(x,z,w,d,h,wallColor,accentColor){
 const treeSlots=[],streetLampSlots=[],buildingSlots=[];
 function makeTree(x,z,scale=1){
  const g=group();
- exteriorObstacles.push({x,z,radius:1.05*scale});
+ exteriorObstacles.push({x,z,radius:1.25*scale});
  const bark=mat('#70513a',.96),leafA=mat('#426b43',.94),leafB=mat('#557b46',.94),leafC=mat('#759452',.96),leafD=mat('#8ba45f',.96);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.24*scale,2.65*scale,18),bark);
  trunk.position.y=1.32*scale;g.add(trunk);
@@ -471,7 +471,7 @@ function makeCar(x,z,color,speed){
 }
 function makeExterior(){
  const grass=surface.grass,asphalt=surface.asphalt,sidewalk=surface.sidewalk,curb=mat('#a5a69d',.88),line=mat('#ece5d1',.88);
- box(scene,54,.18,38,grass,0,-.3,20);
+ box(scene,54,.18,75,grass,0,-.3,29);
  // Continuous sidewalk in front of the store, then road and far pavement.
  box(scene,38,.18,3.2,sidewalk,0,-.13,10.05);
  box(scene,38,.22,11.8,asphalt,0,-.2,17.55);
@@ -637,7 +637,7 @@ function loadRealWorldModels(){
    if(id==='register'){
     fixtures.filter(f=>f.type==='register').forEach(f=>replaceWorldModel(f.group,gltf.scene,.42));
    }
-   if(id==='humanMale'||id==='humanFemale'){
+   if((id==='humanMale'||id==='humanFemale')&&!loadedWorldAssets.has('humanAnimated')){
     const gender=id==='humanFemale'?'female':'male';
     streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,[]));
     customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
