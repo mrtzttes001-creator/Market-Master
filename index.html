@@ -109,6 +109,7 @@ function save(){try{localStorage.setItem('market-master-save',JSON.stringify({ca
 try{const s=JSON.parse(localStorage.getItem('market-master-save')||'null');if(s){cash=s.cash??cash;day=s.day??day;customers=s.customers??customers;revenue=s.revenue??revenue;stock=s.stock??stock;unitsSold=s.unitsSold??unitsSold;staff=s.staff??staff;unitPrice=s.unitPrice??unitPrice;daySales=s.daySales??daySales}}catch{}
 function sync(){ $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;$('#stockTop').textContent=stock;$('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';save();if(openPanel)renderPanel(openPanel)}
 function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';const touchMode=matchMedia('(pointer:coarse)').matches||innerWidth<=760;$('#hint').textContent=touchMode?'العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا · تفاعل':(v==='first'?'WASD للحركة · حرّك الفأرة لتدوير الرؤية · E للتفاعل':'WASD للحركة · الفأرة لتدوير الكاميرا · V لتبديل المنظور');}
+setView(view);
 function open(name){openPanel=name;$('#panelWrap').style.display='flex';renderPanel(name)}
 function close(){openPanel='';$('#panelWrap').style.display='none'}
 function renderPanel(name){
