@@ -252,6 +252,49 @@ body.placing .topbar,body.placing .game-menu{opacity:.35;pointer-events:none}
  </section>
 </div>
 <div class="toast" id="toast"></div>
+<script>
+(() => {
+  const panel = document.createElement('section');
+  panel.id = 'gameRuntimeError';
+  panel.style.cssText = 'position:fixed;z-index:9999;inset:16px 12px auto;max-width:560px;margin:auto;padding:16px;border:1px solid #aab8ae;border-radius:16px;background:#f1f0e8;color:#263b37;box-shadow:0 12px 36px #172a364d;font:600 14px/1.65 system-ui;display:none;direction:rtl';
+  const heading = document.createElement('strong');
+  heading.textContent = 'تعذّر تشغيل عالم اللعبة ثلاثي الأبعاد';
+  heading.style.cssText = 'display:block;font-size:16px;margin-bottom:7px';
+  const detail = document.createElement('p');
+  detail.style.cssText = 'margin:0 0 12px;overflow-wrap:anywhere;color:#586961;font-size:12px;font-weight:500';
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = 'إعادة تحميل اللعبة';
+  retry.style.cssText = 'min-height:42px;padding:8px 14px;border:0;border-radius:10px;background:#68856f;color:white;font-weight:800';
+  retry.addEventListener('click', () => location.reload());
+  panel.append(heading, detail, retry);
+  let shown = false;
+  const show = message => {
+    if (shown) return;
+    shown = true;
+    detail.textContent = message;
+    panel.style.display = 'block';
+    document.body.appendChild(panel);
+  };
+  window.addEventListener('error', event => {
+    const message = event.message || (event.error && event.error.message) || 'خطأ أثناء تحميل أو تشغيل ملفات اللعبة';
+    show(message);
+  });
+  window.addEventListener('unhandledrejection', event => {
+    const reason = event.reason;
+    show(reason && reason.message ? reason.message : String(reason || 'فشل تحميل أحد مكونات اللعبة'));
+  });
+  document.addEventListener('webglcontextcreationerror', () => {
+    show('تعذّر إنشاء سياق WebGL على هذا الجهاز أو في هذا المتصفح.');
+  }, true);
+  setTimeout(() => {
+    if (!window.__MM_FIRST_FRAME__) {
+      const stage = window.__MM_BOOT_STAGE__ || 'تحميل مكتبات Three.js';
+      show('لم يصل محرك الرسوميات إلى أول إطار. آخر مرحلة: ' + stage + '. افحص اتصال الشبكة ودعم WebGL ثم أعد التحميل.');
+    }
+  }, 12000);
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
@@ -259,17 +302,30 @@ import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 import { Sky } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js';
 import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
+window.__MM_BOOT_STAGE__='تهيئة محرك الرسوميات';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog('#c6d3d4',38,110);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,90);
 const mobileGPU=matchMedia('(pointer: coarse)').matches||innerWidth<760||(navigator.hardwareConcurrency||8)<=6;
-const renderer=new THREE.WebGLRenderer({antialias:!mobileGPU&&innerWidth>700,powerPreference:'high-performance'});
-const renderScaleCap=Math.min(devicePixelRatio,mobileGPU?1.35:1.5),renderScaleMin=Math.min(renderScaleCap,mobileGPU?1.0:.92);
-let renderScale=Math.min(renderScaleCap,mobileGPU?1.25:1.5),qualityAverage=1/60,qualityCheck=0,qualityStable=0;
-function applyRenderScale(){renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight) }
-applyRenderScale();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.enabled=true;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+let renderer;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:!mobileGPU&&innerWidth>700,alpha:false,powerPreference:mobileGPU?'default':'high-performance',failIfMajorPerformanceCaveat:false});
+} catch(primaryError) {
+ window.__MM_BOOT_STAGE__='إعادة محاولة إنشاء WebGL بإعدادات آمنة';
+ try {
+  renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});
+ } catch(fallbackError) {
+  throw new Error('فشل إنشاء WebGL. المحاولة الأولى: '+(primaryError.message||primaryError)+'؛ المحاولة الثانية: '+(fallbackError.message||fallbackError));
+ }
+}
+const renderScaleCap=Math.min(devicePixelRatio,mobileGPU?1.0:1.5),renderScaleMin=Math.min(renderScaleCap,mobileGPU?.75:.92);
+let renderScale=Math.min(renderScaleCap,mobileGPU?.9:1.5),qualityAverage=1/60,qualityCheck=0,qualityStable=0;
+function applyRenderScale(){renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight)}
+applyRenderScale();renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;renderer.shadowMap.enabled=!mobileGPU;renderer.shadowMap.type=mobileGPU?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+renderer.setClearColor('#b8c7cf',1);
 $('#game').appendChild(renderer.domElement);
+window.__MM_BOOT_STAGE__='بناء عالم المتجر';
 const sky=new Sky();sky.scale.setScalar(450000);scene.add(sky);
 sky.material.uniforms['turbidity'].value=7.5;
 sky.material.uniforms['rayleigh'].value=2.15;
@@ -278,7 +334,7 @@ sky.material.uniforms['mieDirectionalG'].value=.82;
 const skySun=new THREE.Vector3();skySun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(78),THREE.MathUtils.degToRad(205));
 sky.material.uniforms['sunPosition'].value.copy(skySun);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x6a777c,2.15));
-const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=true;const shadowResolution=mobileGPU?512:(innerWidth<760?768:1280);sun.shadow.mapSize.set(shadowResolution,shadowResolution);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1dc,2.45);sun.position.set(-9,18,10);sun.castShadow=!mobileGPU;const shadowResolution=mobileGPU?512:(innerWidth<760?768:1280);sun.shadow.mapSize.set(shadowResolution,shadowResolution);sun.shadow.camera.left=-26;sun.shadow.camera.right=26;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-22;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00018;sun.shadow.radius=3;scene.add(sun);
 const rgbeLoader=new RGBELoader();
 rgbeLoader.load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/urban_street_01_1k.hdr',texture=>{
  texture.mapping=THREE.EquirectangularReflectionMapping;
@@ -1559,6 +1615,9 @@ function animate(now){
   const desired=new THREE.Vector3(player.position.x-Math.sin(yaw)*radius*cp,1.92-pitch*.9,player.position.z-Math.cos(yaw)*radius*cp);
   camera.position.lerp(desired,.28);camera.lookAt(player.position.x,1.22+pitch*1.2,player.position.z);
  }
+ renderer.render(scene,camera);
+ window.__MM_FIRST_FRAME__=true;
+ window.__MM_BOOT_STAGE__='جاهز';
  updateCustomers(dt);
  streetPedestrians.forEach((p,i)=>{
   const span=2.6,cycle=span*2,raw=((animTime*p.speed+p.phase*1.7)%cycle+cycle)%cycle;
@@ -1575,7 +1634,6 @@ function animate(now){
  });
  autosaveClock+=dt;if(autosaveClock>=3){autosaveClock=0;save()}
  if(Math.floor(now/220)!==Math.floor((now-dt*1000)/220))updateInteractLabel();
- renderer.render(scene,camera);
 }
 function restoreFixtures(){
  const oldShelves=Array.isArray(state.fixtures)?state.fixtures:[];
@@ -1598,6 +1656,7 @@ function cleanupRestore(){
  fixtures.forEach(f=>{if(f.type==='shelf'||f.type==='cooler')updateShelf(f)});
 }
 cleanupRestore();sync();
+window.__MM_BOOT_STAGE__='تحميل النماذج الإضافية وبدء الإطار الأول';
 loadRealProductModels();loadRealWorldModels();
 requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRenderScale()});
