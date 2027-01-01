@@ -535,7 +535,6 @@ const productTextures=new Map();
 function productMaterial(p){if(!productTextures.has(p.id))productTextures.set(p.id,new THREE.MeshStandardMaterial({map:labelTexture(p),roughness:.55}));return productTextures.get(p.id)}
 const loadedProductAssets=new Map();
 const loadedWorldAssets=new Map();
-const loadedWorldAnimations=new Map();
 const worldAssetURLs={
  shelf:'https://mint.gg/examples/library-imports/industrial-metal-shelving-unit.glb',
  tree:'https://mint.gg/examples/library-imports/tulip-tree.glb',
@@ -647,13 +646,6 @@ function loadRealWorldModels(){
     streetPedestrians.filter(ped=>ped.gender===gender).forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,[]));
     customers.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
     customerPool.filter(c=>c.gender===gender).forEach(c=>upgradeHumanModel(c.human,gltf.scene,[]));
-   }
-   if(id==='humanAnimated'){
-    const clips=gltf.animations||[];loadedWorldAnimations.set(id,clips);
-    upgradeHumanModel(avatar,gltf.scene,clips);
-    streetPedestrians.forEach(ped=>upgradeHumanModel(ped.human,gltf.scene,clips));
-    customers.forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
-    customerPool.forEach(c=>upgradeHumanModel(c.human,gltf.scene,clips));
    }
    if(id==='car'){
     exteriorCars.forEach(car=>{
@@ -1153,10 +1145,8 @@ function makeShopper(){
  const p=palettes[Math.floor(Math.random()*palettes.length)];
  const gender=Math.random()<.38?'female':'male';
  const h=makeHuman(p[0],p[1],p[2]);scene.add(h.root);enableShadows(h.root);h.root.position.set((Math.random()*2-1)*1.35,0,10.9+Math.random()*.45);
- const animatedAsset=loadedWorldAssets.get('humanAnimated');
  const humanAsset=loadedWorldAssets.get(gender==='female'?'humanFemale':'humanMale');
- if(animatedAsset)upgradeHumanModel(h,animatedAsset,loadedWorldAnimations.get('humanAnimated')||[]);
- else if(humanAsset)upgradeHumanModel(h,humanAsset,[]);
+ if(humanAsset)upgradeHumanModel(h,humanAsset,[]);
  const basket=group(h.root);basket.position.set(.37,.73,.06);
  const basketMat=mat('#526d7d',.58,.22);
  box(basket,.34,.2,.25,basketMat,0,0,0);
