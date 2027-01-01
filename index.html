@@ -200,7 +200,7 @@ function renderPanel(name){
  }
  $('#panelContent').innerHTML=html;
  $('#processSale')?.addEventListener('click',processCheckout);
- $('#hire')?.addEventListener('click',()=>{if(cash<700){toast('النقد غير كافٍ للتوظيف');return}cash-=700;staff++;sync();toast('تم توظيف كاشير؛ ستُعالج الطلبات تلقائياً')});
+ $('#hire')?.addEventListener('click',()=>{if(cash<700){toast('النقد غير كافٍ للتوظيف');return}cash-=700;operatingExpenses+=700;staff++;sync();toast('تم توظيف كاشير؛ ستُعالج الطلبات تلقائياً')});
  $('#nextDay')?.addEventListener('click',nextDay);
  $('#openSupplier')?.addEventListener('click',()=>open('suppliers'));
  $('#openCashier')?.addEventListener('click',()=>open('cashier'));
@@ -231,10 +231,16 @@ function assignCustomer(c){
  if(!available.length){c.state='idle';c.timer=2.5;return}
  const sh=available[Math.floor(Math.random()*available.length)];
  c.targetShelf=sh;c.order=[];
- routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x,0,0),new THREE.Vector3(sh.x,0,sh.z+1.45)],'shopping');
+ const approachZ=sh.z+1.45;
+ if(sh.z>0)routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x+2,0,0),new THREE.Vector3(sh.x+2,0,approachZ),new THREE.Vector3(sh.x,0,approachZ)],'shopping');
+ else routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x,0,0),new THREE.Vector3(sh.x,0,approachZ)],'shopping');
 }
 function beginCheckoutTrip(c){
- routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,5.4),new THREE.Vector3(-8,0,5.4)],'queue');
+ const sh=c.targetShelf,points=[];
+ if(sh&&sh.z>0){points.push(new THREE.Vector3(sh.x+2,0,sh.z+1.45));points.push(new THREE.Vector3(sh.x+2,0,0))}
+ else points.push(new THREE.Vector3(c.g.position.x,0,0));
+ points.push(new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,5.4),new THREE.Vector3(-8,0,5.4));
+ routeCustomer(c,points,'queue');
 }
 function updateCustomers(dt){
  for(const c of shoppers){
