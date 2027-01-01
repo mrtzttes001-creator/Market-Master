@@ -8,14 +8,14 @@
 <style>
 :root{--navy:#14263a;--navy2:#1c354d;--panel:#203d56;--gold:#f0bd58;--mint:#67d7b0;--text:#f4f7fb;--muted:#b4c4d2;--line:#45627a;--danger:#f17b72}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b7c8d3;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
-button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;border-radius:12px;padding:9px 12px;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.97)}button.primary{background:var(--gold);color:#182b3c;border-color:var(--gold);font-weight:800}button.active{border-color:var(--gold);color:var(--gold)}
+button{font:inherit;color:inherit;border:1px solid #55718a;background:#1e3a52;border-radius:12px;padding:9px 12px;min-height:42px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{transform:scale(.97)}button.primary{background:var(--gold);color:#182b3c;border-color:var(--gold);font-weight:800}button.active{border-color:var(--gold);color:var(--gold)}
 #game{position:fixed;inset:0;touch-action:none}canvas{display:block;width:100%;height:100%;outline:0;touch-action:none}
 .topbar{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:10px;right:10px;display:flex;align-items:center;gap:8px;pointer-events:none}
 .brand,.stat,.top-actions{background:#132a40ee;border:1px solid #526c82;border-radius:13px;padding:8px 11px;box-shadow:0 7px 24px #10203035;pointer-events:auto}
 .brand{font-weight:950;letter-spacing:.5px;color:var(--gold);white-space:nowrap}.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#d2deea;font-weight:600}
 .stats{display:flex;gap:6px;flex:1;justify-content:center;min-width:0}.stat{font-size:11px;color:var(--muted);white-space:nowrap}.stat b{color:white;font-size:13px;margin-inline-start:4px;font-variant-numeric:tabular-nums}
 .top-actions{display:flex;gap:6px}.top-actions button{white-space:nowrap}
-.side{position:fixed;z-index:4;right:10px;top:83px;width:158px;display:grid;gap:7px}.side button{text-align:right;background:#132a40eF;padding:11px 12px;box-shadow:0 5px 16px #12263a30}.side button span{color:var(--gold);display:inline-block;min-width:23px}
+.side{position:fixed;z-index:4;right:10px;top:83px;width:158px;display:grid;gap:7px}.side button{text-align:right;background:#132a40eF;padding:11px 12px;min-height:44px;box-shadow:0 5px 16px #12263a30}.side button span{color:var(--gold);display:inline-block;min-width:23px}
 .objective{position:fixed;z-index:4;left:10px;top:83px;width:210px;background:#132a40eF;border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:0 8px 25px #12263a30;font-size:12px}.objective h3{font-size:12px;color:var(--gold);margin:0 0 5px}.progress{height:7px;background:#3b5368;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
 .hint{position:fixed;z-index:3;bottom:14px;left:50%;transform:translateX(-50%);background:#132a40e8;border:1px solid #536e85;border-radius:12px;padding:8px 13px;color:#edf3f8;font-size:12px;white-space:nowrap}
 .joystick{position:fixed;z-index:7;left:20px;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:138px;height:138px;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -108,7 +108,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 function save(){try{localStorage.setItem('market-master-save',JSON.stringify({cash,day,customers,revenue,stock,unitsSold,staff,unitPrice,daySales}))}catch{}}
 try{const s=JSON.parse(localStorage.getItem('market-master-save')||'null');if(s){cash=s.cash??cash;day=s.day??day;customers=s.customers??customers;revenue=s.revenue??revenue;stock=s.stock??stock;unitsSold=s.unitsSold??unitsSold;staff=s.staff??staff;unitPrice=s.unitPrice??unitPrice;daySales=s.daySales??daySales}}catch{}
 function sync(){ $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;$('#stockTop').textContent=stock;$('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';save();if(openPanel)renderPanel(openPanel)}
-function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';$('#hint').textContent=v==='first'?'حرّك بإصبعك لتغيير الاتجاه · E للتفاعل': 'WASD أو أزرار الحركة · اسحب الشاشة لتدوير الكاميرا';}
+function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';const touchMode=matchMedia('(pointer:coarse)').matches||innerWidth<=760;$('#hint').textContent=touchMode?'العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا · تفاعل':(v==='first'?'WASD للحركة · حرّك الفأرة لتدوير الرؤية · E للتفاعل':'WASD للحركة · الفأرة لتدوير الكاميرا · V لتبديل المنظور');}
 function open(name){openPanel=name;$('#panelWrap').style.display='flex';renderPanel(name)}
 function close(){openPanel='';$('#panelWrap').style.display='none'}
 function renderPanel(name){
@@ -161,6 +161,7 @@ joystick.addEventListener('pointercancel',resetJoystick);
 joystick.addEventListener('lostpointercapture',resetJoystick);
 $('#sprintBtn').addEventListener('click',()=>{sprint=!sprint;$('#sprintBtn').classList.toggle('active',sprint);$('#sprintBtn').textContent=sprint?'إيقاف الركض':'ركض'});
 $('#interactBtn').addEventListener('click',interact);
+$('#interactBtn').addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(openPanel)return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
