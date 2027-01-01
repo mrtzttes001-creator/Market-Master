@@ -101,3 +101,24 @@
 - Mint CC0: https://mint.gg/free-3d-models/ripe-red-apple
 - Mint CC0: https://mint.gg/free-3d-models/milk-carton
 - Poly Haven CC0: https://polyhaven.com/a/urban_street_01
+
+
+## تحديث الواقعية والحركة (الإصدار 2027-01-01)
+
+- إصلاح تحويل اتجاه عصا الحركة بالنسبة إلى اتجاه الكاميرا، مع زيادة حساسية الدوران الأفقي والعمودي.
+- واجهة لعب مختصرة: الرصيد واليوم وزر قائمة واحدة، دون لوحة جانبية دائمة.
+- استخدام سماء جوية وHDR للانعكاسات والإضاءة، وخامات طبيعية وظلال ناعمة.
+- تحميل نماذج GLB بترخيص CC0 للرف المعدني، الأشجار، السيارات، مصابيح الشارع، الواجهة التجارية، جهاز الكاشير، وبعض المنتجات.
+- تحميل نماذج بشرية واقعية، مع محاولة تحميل نسخة متحركة تحتوي على حركات المشي والوقوف؛ تبقى الشخصية المفصلية الإجرائية كخطة احتياطية.
+- النماذج الخارجية تخضع للتخزين المؤقت بعد نجاح تحميلها، وتبقى المجسمات الإجرائية بديلاً عند فشل أي رابط أو عدم توفر الاتصال.
+
+مصادر الأصول:
+- [Industrial Metal Shelving Unit — CC0](https://mint.gg/free-3d-models/industrial-metal-shelving-unit)
+- [Tulip Tree — CC0](https://mint.gg/free-3d-models/tulip-tree)
+- [Realistic Modern Car — CC0](https://mint.gg/free-3d-models/realistic-modern-car)
+- [Modern LED Street Light — CC0](https://mint.gg/free-3d-models/modern-led-street-light)
+- [Retail Cash Register — CC0](https://mint.gg/free-3d-models/retail-cash-register)
+- [Downtown Storefront Row — CC0](https://mint.gg/free-3d-models/downtown-storefront-row)
+- [Realistic Human — CC0](https://mint.gg/free-3d-models/realistic-human)
+- [Realistic Woman — CC0](https://mint.gg/free-3d-models/realistic-woman)
+- [Poly Haven Urban Street HDRI — CC0](https://polyhaven.com/a/urban_street_01)
