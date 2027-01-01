@@ -155,34 +155,146 @@ function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=
 setView(view);
 function open(name){openPanel=name;$('#panelWrap').style.display='flex';renderPanel(name)}
 function close(){openPanel='';$('#panelWrap').style.display='none'}
+function updateShelfVisual(sh){
+ const count=Math.max(0,Math.min(sh.packages.length,shelfStocks[sh.n]||0));
+ sh.display=count;sh.packages.forEach((pkg,i)=>pkg.visible=i<count);
+}
+function sync(){
+ stock=totalWarehouse()+totalDisplay();
+ $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;
+ $('#stockTop').textContent=stock;$('#queueTop').textContent=checkoutQueue.length;
+ $('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';
+ save();if(openPanel)renderPanel(openPanel);
+}
+function addProductRow(p,showPurchase){
+ const shelfCount=shelves.filter(sh=>sh.productId===p.id).reduce((n,sh)=>n+(shelfStocks[sh.n]||0),0);
+ const count=inventory[p.id]||0;
+ const canRestock=count>0;
+ return '<div class="product-row"><div class="product-info"><i class="product-swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>'+p.category+' · سعر البيع '+money(p.price)+'</small><small>المستودع '+count+' · على الرفوف '+shelfCount+'</small></div></div><div class="product-actions">'+(showPurchase?'<button class="primary" data-buy="'+p.id+'">شراء 12</button>':'')+'<button data-price-down="'+p.id+'">−</button><button data-price-up="'+p.id+'">+</button></div></div>';
+}
 function renderPanel(name){
- const titles={store:'إدارة المتجر',inventory:'إدارة المخزون',finance:'لوحة الأداء المالي',staff:'إدارة الموظفين'};
+ const titles={store:'إدارة المتجر',cashier:'الكاشير ونقطة البيع',inventory:'المخزون والرفوف',suppliers:'الموردون والمشتريات',finance:'الأداء المالي',staff:'الموظفون والتشغيل'};
  $('#panelTitle').textContent=titles[name]||'الإدارة';
  let html='';
- if(name==='finance'){
-  const profit=revenue-unitsSold*costPerUnit;
-  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(cash)+'</strong></div><div class="card"><small>إجمالي الإيرادات</small><strong>'+money(revenue)+'</strong></div><div class="card"><small>مجمل الربح التقديري</small><strong>'+money(profit)+'</strong></div><div class="card"><small>الوحدات المباعة</small><strong>'+unitsSold+'</strong></div><div class="card"><small>العملاء</small><strong>'+customers+'</strong></div><div class="card"><small>المخزون الحالي</small><strong>'+stock+'</strong></div></div><h3>ملخص النشاط</h3><div class="row"><span>متوسط سعر البيع</span><b>'+money(unitPrice)+'</b></div><div class="row"><span>تكلفة الوحدة</span><b>'+money(costPerUnit)+'</b></div><div class="row"><span>اليوم التشغيلي</span><b>'+day+'</b></div><div class="row"><span>الموظفون</span><b>'+staff+'</b></div>';
+ if(name==='cashier'){
+  html='<div class="cards"><div class="card"><small>طلبات بانتظار الدفع</small><strong>'+checkoutQueue.length+'</strong></div><div class="card"><small>مبيعات اليوم</small><strong>'+money(daySales)+'</strong></div><div class="card"><small>عملاء تمت خدمتهم</small><strong>'+customers+'</strong></div></div><p class="muted">'+(staff?'يوجد موظف كاشير؛ سيتولى الطلبات تلقائياً.':'اقترب من صندوق الدفع واضغط زر التفاعل، أو استخدم الزر هنا لمعالجة الطلب التالي.')+'</p>';
+  if(checkoutQueue.length){
+   html+='<h3>طابور العملاء</h3>';
+   checkoutQueue.forEach((c,i)=>{const total=c.order.reduce((sum,line)=>sum+line.qty*line.price,0);const desc=c.order.map(line=>productById(line.id).name+' × '+line.qty).join('، ');html+='<div class="row"><div><b>العميل '+(i+1)+'</b><small class="muted" style="display:block">'+desc+'</small></div><b>'+money(total)+'</b></div>'});
+  }else html+='<div class="card"><b>لا يوجد عملاء في الطابور حالياً</b><p class="muted">تأكد من توفر المنتجات على الرفوف، وسيواصل العملاء التسوق.</p></div>';
+  html+='<div class="panel-actions"><button class="primary" id="processSale" '+(checkoutQueue.length?'':'disabled')+'>مسح المنتجات وإتمام البيع</button></div>';
  }else if(name==='inventory'){
-  html='<div class="cards"><div class="card"><small>وحدات المخزون</small><strong>'+stock+'</strong></div><div class="card"><small>تكلفة الوحدة</small><strong>'+money(costPerUnit)+'</strong></div><div class="card"><small>سعر البيع</small><strong>'+money(unitPrice)+'</strong></div></div><div class="row"><span>منتجات البقالة المتنوعة</span><b>'+stock+' وحدة</b></div><div class="row"><span>هامش الربح للوحدة</span><b style="color:var(--mint)">'+money(unitPrice-costPerUnit)+'</b></div><div class="panel-actions"><button class="primary" id="restock">شراء 25 وحدة · $250</button><button id="priceDown">خفض السعر -$1</button><button id="priceUp">رفع السعر +$1</button></div><p class="muted">راقب أثر السعر على المبيعات، ولا تدع الرفوف تنفد.</p>';
+  html='<div class="cards"><div class="card"><small>المخزون الكلي</small><strong>'+stock+'</strong></div><div class="card"><small>في المستودع</small><strong>'+totalWarehouse()+'</strong></div><div class="card"><small>معروض على الرفوف</small><strong>'+totalDisplay()+'</strong></div></div><p class="muted">اضغط زر التفاعل قرب الرف لنقل المنتجات من المستودع إلى العرض. شراء الموردين يضيف وحدات إلى المستودع.</p>';
+  PRODUCTS.forEach(p=>html+=addProductRow(p,false));
+ }else if(name==='suppliers'){
+  html='<div class="card"><b>مشتريات التوريد</b><p class="muted">كل طلب يضيف 12 وحدة إلى المستودع. تُخصم تكلفة الشراء فوراً من النقد المتاح.</p></div>';
+  PRODUCTS.forEach(p=>{html+='<div class="product-row"><div class="product-info"><i class="product-swatch" style="background:'+p.color+'"></i><div><b>'+p.name+'</b><small>تكلفة الوحدة '+money(p.cost)+' · رصيد '+(inventory[p.id]||0)+'</small></div></div><button class="primary" data-buy="'+p.id+'">شراء 12 · '+money(p.cost*12)+'</button></div>'});
+ }else if(name==='finance'){
+  const gross=revenue-soldCost,net=gross-operatingExpenses;
+  html='<div class="cards"><div class="card"><small>النقد المتاح</small><strong>'+money(cash)+'</strong></div><div class="card"><small>إجمالي الإيرادات</small><strong>'+money(revenue)+'</strong></div><div class="card"><small>مجمل الربح</small><strong>'+money(gross)+'</strong></div><div class="card"><small>تكلفة البضاعة المباعة</small><strong>'+money(soldCost)+'</strong></div><div class="card"><small>المصروفات التشغيلية</small><strong>'+money(operatingExpenses)+'</strong></div><div class="card"><small>صافي الربح</small><strong class="'+(net>=0?'status-good':'status-bad')+'">'+money(net)+'</strong></div></div><h3>مؤشرات التشغيل</h3><div class="row"><span>الوحدات المباعة</span><b>'+unitsSold+'</b></div><div class="row"><span>عدد العملاء المخدومين</span><b>'+customers+'</b></div><div class="row"><span>العملاء في الطابور</span><b>'+checkoutQueue.length+'</b></div><div class="row"><span>معدل هامش الربح</span><b>'+(revenue?Math.round(gross/revenue*100):0)+'%</b></div><h3>آخر المبيعات</h3>';
+  html+=salesHistory.length?salesHistory.slice(0,8).map(x=>'<div class="row"><span>'+x.label+'</span><b>'+money(x.total)+'</b></div>').join(''):'<p class="muted">لا توجد عمليات بيع مكتملة بعد.</p>';
  }else if(name==='staff'){
-  html='<div class="cards"><div class="card"><small>الموظفون</small><strong>'+staff+'</strong></div><div class="card"><small>الأجر اليومي</small><strong>'+money(staff*65)+'</strong></div><div class="card"><small>قدرة الخدمة</small><strong>'+(staff?'محسّنة':'أساسية')+'</strong></div></div><p class="muted">يساعد الموظفون على خدمة عدد أكبر من العملاء، لكن رواتبهم تُخصم عند بدء يوم جديد.</p><button class="primary" id="hire">توظيف موظف · $500</button>';
+  html='<div class="cards"><div class="card"><small>عدد الموظفين</small><strong>'+staff+'</strong></div><div class="card"><small>رواتب اليوم القادم</small><strong>'+money(staff*85)+'</strong></div><div class="card"><small>نظام الكاشير</small><strong>'+(staff?'تلقائي':'يدوي')+'</strong></div></div><p class="muted">الموظف الأول يتولى معالجة طابور الكاشير تلقائياً. تكلفة التوظيف 700$، والراتب 85$ لكل يوم تشغيلي.</p><button class="primary" id="hire" '+(cash>=700?'':'disabled')+'>توظيف موظف كاشير · $700</button>';
  }else{
-  html='<p>مرحباً بك في متجرك. تجوّل بين الرفوف، تفاعل معها لإعادة التعبئة، وراقب العملاء عند صناديق الدفع.</p><div class="row"><span>حالة المتجر</span><b style="color:var(--mint)">مفتوح</b></div><div class="row"><span>منظور الكاميرا</span><b>'+(view==='third'?'الشخص الثالث':'الشخص الأول')+'</b></div><div class="row"><span>هدف اليوم</span><b>'+money(Math.max(0,500-daySales))+' متبقية</b></div><div class="panel-actions"><button class="primary" id="goInventory">إدارة المخزون</button><button id="nextDay">بدء يوم جديد</button></div>';
+  html='<div class="cards"><div class="card"><small>النقد</small><strong>'+money(cash)+'</strong></div><div class="card"><small>عملاء ينتظرون</small><strong>'+checkoutQueue.length+'</strong></div><div class="card"><small>مخزون المستودع</small><strong>'+totalWarehouse()+'</strong></div></div><h3>دورة العمل</h3><div class="row"><span>1. شراء البضائع من المورد</span><span class="pill">الموردون</span></div><div class="row"><span>2. تعبئة الرفوف من المستودع</span><span class="pill">داخل المتجر</span></div><div class="row"><span>3. العملاء يختارون المنتجات</span><span class="pill">تلقائي</span></div><div class="row"><span>4. إتمام الدفع عند الكاشير</span><span class="pill">'+(staff?'تلقائي':'يدوي')+'</span></div><div class="panel-actions"><button class="primary" id="openSupplier">شراء بضاعة</button><button id="openCashier">فتح الكاشير</button><button id="nextDay">بدء يوم جديد</button></div><p class="muted">هدف اليوم: '+money(Math.max(0,500-daySales))+' للوصول إلى 500$ مبيعات.</p>';
  }
  $('#panelContent').innerHTML=html;
- $('#restock')?.addEventListener('click',()=>{if(cash<250){toast('لا يوجد نقد كافٍ للشراء');return}cash-=250;stock+=25;sync();toast('تمت إضافة 25 وحدة إلى المخزون')});
- $('#hire')?.addEventListener('click',()=>{if(cash<500){toast('لا يوجد نقد كافٍ للتوظيف');return}cash-=500;staff++;sync();toast('تم توظيف موظف جديد')});
- $('#priceDown')?.addEventListener('click',()=>{unitPrice=Math.max(11,unitPrice-1);sync();toast('تم خفض سعر البيع إلى '+money(unitPrice))});
- $('#priceUp')?.addEventListener('click',()=>{unitPrice=Math.min(30,unitPrice+1);sync();toast('تم رفع سعر البيع إلى '+money(unitPrice))});
- $('#goInventory')?.addEventListener('click',()=>open('inventory'));
+ $('#processSale')?.addEventListener('click',processCheckout);
+ $('#hire')?.addEventListener('click',()=>{if(cash<700){toast('النقد غير كافٍ للتوظيف');return}cash-=700;staff++;sync();toast('تم توظيف كاشير؛ ستُعالج الطلبات تلقائياً')});
  $('#nextDay')?.addEventListener('click',nextDay);
+ $('#openSupplier')?.addEventListener('click',()=>open('suppliers'));
+ $('#openCashier')?.addEventListener('click',()=>open('cashier'));
+ document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>buyStock(btn.dataset.buy)));
+ document.querySelectorAll('[data-price-up]').forEach(btn=>btn.addEventListener('click',()=>changePrice(btn.dataset.priceUp,.1)));
+ document.querySelectorAll('[data-price-down]').forEach(btn=>btn.addEventListener('click',()=>changePrice(btn.dataset.priceDown,-.1)));
 }
-function nextDay(){const payroll=staff*65;if(cash<payroll){toast('النقد لا يكفي لدفع الرواتب');return}cash-=payroll;day++;daySales=0;customers=0;toast('بدأ اليوم '+day+' · الرواتب '+money(payroll));sync();open('finance')}
+function buyStock(id){
+ const p=productById(id);if(!p)return;
+ const qty=12,total=qty*p.cost;
+ if(cash<total){toast('النقد غير كافٍ لشراء '+p.name);return}
+ cash-=total;inventory[id]=(inventory[id]||0)+qty;sync();toast('تم شراء '+qty+' من '+p.name);
+}
+function changePrice(id,delta){
+ const p=productById(id);if(!p)return;p.price=Math.max(.1,Math.round((p.price+delta)*100)/100);
+ sync();toast('سعر '+p.name+' أصبح '+money(p.price));
+}
+function nextDay(){
+ const payroll=staff*85;if(cash<payroll){toast('النقد لا يكفي لصرف الرواتب');return}
+ cash-=payroll;operatingExpenses+=payroll;day++;daySales=0;
+ toast('بدأ اليوم '+day+' · الرواتب '+money(payroll));sync();open('finance');
+}
+function routeCustomer(c,points,after){
+ c.route=points;c.routeIndex=0;c.afterWalk=after;c.state='walking';
+}
+function assignCustomer(c){
+ const available=shelves.filter(sh=>(shelfStocks[sh.n]||0)>0);
+ if(!available.length){c.state='idle';c.timer=2.5;return}
+ const sh=available[Math.floor(Math.random()*available.length)];
+ c.targetShelf=sh;c.order=[];
+ routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(sh.x,0,0),new THREE.Vector3(sh.x,0,sh.z+1.45)],'shopping');
+}
+function beginCheckoutTrip(c){
+ routeCustomer(c,[new THREE.Vector3(c.g.position.x,0,0),new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,5.4),new THREE.Vector3(-8,0,5.4)],'queue');
+}
+function updateCustomers(dt){
+ for(const c of shoppers){
+  if(c.state==='idle'){
+   c.timer-=dt;if(c.timer<=0)assignCustomer(c);
+  }else if(c.state==='walking'){
+   const point=c.route[c.routeIndex];if(!point){c.state=c.afterWalk;continue}
+   const dx=point.x-c.g.position.x,dz=point.z-c.g.position.z,dist=Math.hypot(dx,dz);
+   if(dist<.12){
+    c.routeIndex++;
+    if(c.routeIndex>=c.route.length){
+     if(c.afterWalk==='shopping'){c.state='shopping';c.timer=1.1+Math.random()*1.4}
+     else if(c.afterWalk==='queue'){c.state='queue';if(!checkoutQueue.includes(c))checkoutQueue.push(c);sync()}
+     else if(c.afterWalk==='idle'){c.state='idle';c.timer=2+Math.random()*3;c.g.position.set(-10+Math.random()*2,0,9)}
+    }
+   }else{const step=Math.min(dist,1.65*dt);c.g.position.x+=dx/dist*step;c.g.position.z+=dz/dist*step;c.g.rotation.y=Math.atan2(dx,dz)}
+  }else if(c.state==='shopping'){
+   c.timer-=dt;
+   if(c.timer<=0){
+    const sh=c.targetShelf,p=productById(sh.productId),available=shelfStocks[sh.n]||0;
+    if(p&&available>0){const qty=Math.min(available,1+Math.floor(Math.random()*3));shelfStocks[sh.n]-=qty;updateShelfVisual(sh);c.order=[{id:p.id,qty,price:p.price}];}
+    beginCheckoutTrip(c);sync();
+   }
+  }else if(c.state==='queue'){
+   const index=checkoutQueue.indexOf(c),targetX=-8+Math.max(0,index)*.9;
+   c.g.position.x=THREE.MathUtils.lerp(c.g.position.x,targetX,.07);
+   c.g.position.z=THREE.MathUtils.lerp(c.g.position.z,5.4,.07);
+  }
+ }
+ if(staff>0&&checkoutQueue.length){
+  cashierTimer+=dt;if(cashierTimer>=4.5){cashierTimer=0;processCheckout(true)}
+ }
+}
+function processCheckout(automatic=false){
+ const c=checkoutQueue.shift();if(!c){toast('لا يوجد طلب جاهز للدفع');return}
+ let total=0,cost=0,qty=0;
+ for(const line of c.order){const p=productById(line.id);if(!p)continue;total+=line.qty*line.price;cost+=line.qty*p.cost;qty+=line.qty}
+ if(qty===0){toast('الطلب فارغ؛ تم تجاوز العميل');c.state='idle';c.timer=1;sync();return}
+ cash+=total;revenue+=total;daySales+=total;soldCost+=cost;unitsSold+=qty;customers++;
+ salesHistory.unshift({label:'اليوم '+day+' · '+qty+' وحدات',total});salesHistory=salesHistory.slice(0,12);
+ routeCustomer(c,[new THREE.Vector3(-8,0,0),new THREE.Vector3(-10.4,0,0),new THREE.Vector3(-10.4,0,9)],'idle');
+ sync();toast((automatic?'تمت خدمة العميل تلقائياً · ':'تم إتمام البيع · ')+money(total));
+}
+function updateActionPrompt(){
+ const nearShelf=shelves.find(sh=>Math.hypot(player.position.x-sh.x,player.position.z-(sh.z+1))<3.35);
+ const nearCashier=Math.hypot(player.position.x+8,player.position.z-6.4)<3.8;
+ const label=nearShelf?'تعبئة الرف':nearCashier?'الكاشير':'تفاعل';
+ $('#interactBtn').textContent=label;
+}
 function interact(){
- const shelf=shelves.find(s=>Math.hypot(player.position.x-s.x,player.position.z-s.z)<3.4);
- if(shelf){if(stock>=5){stock-=5;toast('تم تعبئة الرف · استُخدمت 5 وحدات')}else toast('المخزون منخفض · اشترِ منتجات جديدة');sync();return}
- if(Math.hypot(player.position.x+8,player.position.z-7)<3.5){toast('نقطة الدفع · المبيعات الآلية تعمل');return}
- toast('اقترب أكثر من رف للتفاعل')
+ const nearShelf=shelves.map(sh=>({sh,d:Math.hypot(player.position.x-sh.x,player.position.z-(sh.z+1))})).sort((a,b)=>a.d-b.d)[0];
+ if(nearShelf&&nearShelf.d<3.35){
+  const sh=nearShelf.sh,p=productById(sh.productId),available=inventory[sh.productId]||0,capacity=sh.packages.length-(shelfStocks[sh.n]||0);
+  if(capacity<=0){toast('الرف ممتلئ بالفعل');return}
+  const amount=Math.min(6,capacity,available);
+  if(amount<=0){toast('نفد مخزون '+p.name+' · اطلب بضاعة من الموردين');return}
+  inventory[sh.productId]-=amount;shelfStocks[sh.n]=(shelfStocks[sh.n]||0)+amount;updateShelfVisual(sh);sync();toast('تمت تعبئة '+amount+' من '+p.name);return;
+ }
+ if(Math.hypot(player.position.x+8,player.position.z-6.4)<3.8){processCheckout();return}
+ toast('اقترب من رف أو من صندوق الكاشير للتفاعل');
 }
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.panel)));
 $('#manageBtn').onclick=()=>open('finance');$('#viewBtn').onclick=()=>setView(view==='third'?'first':'third');$('#closePanel').onclick=close;
