@@ -136,8 +136,20 @@ let view='third',yaw=0,pitch=.12,keys={},move={x:0,z:0},sprint=false,cash=10000,
 const playerSpeed=4.8;
 function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2000)}
-function save(){try{localStorage.setItem('market-master-save',JSON.stringify({cash,day,customers,revenue,stock,unitsSold,staff,unitPrice,daySales}))}catch{}}
-try{const s=JSON.parse(localStorage.getItem('market-master-save')||'null');if(s){cash=s.cash??cash;day=s.day??day;customers=s.customers??customers;revenue=s.revenue??revenue;stock=s.stock??stock;unitsSold=s.unitsSold??unitsSold;staff=s.staff??staff;unitPrice=s.unitPrice??unitPrice;daySales=s.daySales??daySales}}catch{}
+let stored={};
+try{stored=JSON.parse(localStorage.getItem('market-master-save-v2')||localStorage.getItem('market-master-save')||'{}')||{}}catch{}
+cash=Number(stored.cash??cash);day=Number(stored.day??day);customers=Number(stored.customers??customers);revenue=Number(stored.revenue??revenue);unitsSold=Number(stored.unitsSold??unitsSold);staff=Number(stored.staff??staff);daySales=Number(stored.daySales??daySales);
+const legacyPerProduct=Math.max(4,Math.floor(Number(stored.stock??60)/PRODUCTS.length));
+const inventory=Object.fromEntries(PRODUCTS.map(p=>[p.id,Number(stored.inventory?.[p.id]??legacyPerProduct)]));
+const shelfStocks=Object.fromEntries(shelves.map((sh,i)=>[sh.n,Number(stored.shelfStocks?.[sh.n]??sh.display)]));
+PRODUCTS.forEach(p=>{if(stored.prices?.[p.id])p.price=Number(stored.prices[p.id]);});
+let soldCost=Number(stored.soldCost??0),checkoutQueue=[],salesHistory=Array.isArray(stored.salesHistory)?stored.salesHistory.slice(0,12):[],cashierTimer=0,customerSpawnTimer=0,actionPromptTimer=0;
+shelves.forEach(sh=>{sh.display=shelfStocks[sh.n]??0;sh.packages.forEach((pkg,i)=>pkg.visible=i<sh.display)});
+function totalWarehouse(){return PRODUCTS.reduce((sum,p)=>sum+(inventory[p.id]||0),0)}
+function totalDisplay(){return shelves.reduce((sum,sh)=>sum+(shelfStocks[sh.n]||0),0)}
+function productById(id){return PRODUCTS.find(p=>p.id===id)}
+function save(){try{localStorage.setItem('market-master-save-v2',JSON.stringify({cash,day,customers,revenue,unitsSold,staff,daySales,inventory,shelfStocks,prices:Object.fromEntries(PRODUCTS.map(p=>[p.id,p.price])),soldCost,salesHistory:salesHistory.slice(0,12)}))}catch{}}
+
 function sync(){ $('#cash').textContent=money(cash);$('#day').textContent=day;$('#customers').textContent=customers;$('#stockTop').textContent=stock;$('#salesProgress').textContent=money(daySales);$('#missionBar').style.width=Math.min(100,daySales/500*100)+'%';save();if(openPanel)renderPanel(openPanel)}
 function setView(v){view=v;player.visible=v!=='first';$('#viewBtn').textContent=v==='third'?'منظور أول':'منظور ثالث';$('#crosshair').style.display=v==='first'?'block':'none';const touchMode=matchMedia('(pointer:coarse)').matches||innerWidth<=760;$('#hint').textContent=touchMode?'العصا اليسرى للحركة · اسحب يمين الشاشة لتدوير الكاميرا · تفاعل':(v==='first'?'WASD للحركة · حرّك الفأرة لتدوير الرؤية · E للتفاعل':'WASD للحركة · الفأرة لتدوير الكاميرا · V لتبديل المنظور');}
 setView(view);
